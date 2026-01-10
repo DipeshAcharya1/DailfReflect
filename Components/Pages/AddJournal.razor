@@ -1,0 +1,212 @@
+@page "/"
+@page "/add-journal"
+@using DailyReflect.Components.Models
+@using DailyReflect.Components.Services
+@inject JournalService JournalService
+@inject NavigationManager NavigationManager
+
+<h3>Add / Edit Journal Entry</h3>
+
+<link href="css/journal.css" rel="stylesheet" />
+
+<div class="journal-form">
+    <!-- Title -->
+    <input placeholder="Title" 
+           value="@entry.Title" 
+           @oninput="e => entry.Title = e.Value?.ToString() ?? string.Empty" />
+
+    <!-- Description -->
+    <textarea placeholder="Description" 
+              @oninput="e => entry.Description = e.Value?.ToString() ?? string.Empty">
+        @entry.Description
+    </textarea>
+
+    <!-- Primary Mood -->
+    <select value="@primaryMood" @onchange="PrimaryMoodChanged">
+        <option value="">Select Primary Mood</option>
+        <option>Happy</option>
+        <option>Sad</option>
+        <option>Excited</option>
+        <option>Angry</option>
+    </select>
+
+    <!-- Secondary Mood -->
+    <select value="@entry.SecondaryMood" @onchange="SecondaryMoodChanged">
+        <option value="">Select Secondary Mood</option>
+        @foreach (var mood in SecondaryMoods)
+        {
+            <option value="@mood">@mood</option>
+        }
+    </select>
+
+    <!-- Tags -->
+    <h4>Tags</h4>
+    <div class="tags">
+        @foreach (var tag in PrebuiltTags)
+        {
+            <label>
+                <input type="checkbox" 
+                       value="@tag" 
+                       checked="@tagSelections.Contains(tag)" 
+                       @onchange="e => ToggleTag(tag, e)" />
+                @tag
+            </label>
+        }
+    </div>
+
+    <input placeholder="Custom tag" 
+           value="@CustomTag" 
+           @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
+    <button @onclick="AddCustomTag">Add Tag</button>
+
+    <!-- Save -->
+    <button @onclick="SaveEntry">Save</button>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p>@message</p>
+    }
+</div>
+
+@code {
+    private JournalEntry entry = new JournalEntry();
+    private string message;
+    private string CustomTag;
+
+    // Primary/Secondary moods
+    private string primaryMood = "";
+    private List<string> SecondaryMoods = new List<string>();
+
+    // Tags
+    private readonly List<string> PrebuiltTags = new()
+    {
+        "Work","Career","Studies","Family","Friends","Relationships",
+        "Health","Fitness","Personal Growth","Self-care","Hobbies","Travel",
+        "Nature","Finance","Spirituality","Birthday","Holiday","Vacation",
+        "Celebration","Exercise","Reading","Writing","Cooking","Meditation",
+        "Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection"
+    };
+
+    private HashSet<string> tagSelections = new();
+
+    // Primary mood changed
+    private void PrimaryMoodChanged(ChangeEventArgs e)
+    {
+        primaryMood = e.Value?.ToString() ?? string.Empty;
+        entry.PrimaryMood = primaryMood;
+        UpdateSecondaryMoods();
+    }
+
+    // Secondary mood changed
+    private void SecondaryMoodChanged(ChangeEventArgs e)
+    {
+        entry.SecondaryMood = e.Value?.ToString() ?? string.Empty;
+    }
+
+    private void UpdateSecondaryMoods()
+    {
+        SecondaryMoods = primaryMood switch
+        {
+            "Happy" => new List<string> { "Excited", "Content", "Energetic" },
+            "Sad" => new List<string> { "Lonely", "Disappointed", "Regretful" },
+            "Excited" => new List<string> { "Thrilled", "Joyful", "Hopeful" },
+            "Angry" => new List<string> { "Frustrated", "Irritated", "Annoyed" },
+            _ => new List<string>()
+        };
+
+        if (!SecondaryMoods.Contains(entry.SecondaryMood))
+            entry.SecondaryMood = string.Empty;
+    }
+
+    // Tag checkbox toggle
+    private void ToggleTag(string tag, ChangeEventArgs e)
+    {
+        bool isChecked = e.Value is bool b && b;
+        if (isChecked)
+            tagSelections.Add(tag);
+        else
+            tagSelections.Remove(tag);
+    }
+
+    private void AddCustomTag()
+    {
+        if (!string.IsNullOrWhiteSpace(CustomTag))
+        {
+            tagSelections.Add(CustomTag.Trim());
+            CustomTag = string.Empty;
+        }
+    }
+
+    private void SyncTags()
+    {
+        entry.Tags = tagSelections.ToList();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Initialize tag selection
+        tagSelections.Clear();
+
+        // Load existing journal if editing
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)
+            .TryGetValue("date", out var dateStr))
+        {
+            if (DateTime.TryParse(dateStr, out var date))
+            {
+                var existing = await JournalService.GetEntryByDate(date);
+                if (existing != null)
+                {
+                    entry = existing;
+                    primaryMood = entry.PrimaryMood;
+                    UpdateSecondaryMoods();
+                    foreach (var tag in entry.Tags)
+                        tagSelections.Add(tag);
+                }
+            }
+        }
+    }
+
+    private async Task SaveEntry()
+    {
+        if (string.IsNullOrWhiteSpace(entry.Title))
+        {
+            message = "Title is required";
+            return;
+        }
+
+        entry.Date = DateTime.Today;
+        SyncTags();
+
+        try
+        {
+            var existing = await JournalService.GetEntryByDate(entry.Date);
+
+            if (existing == null)
+            {
+                await JournalService.CreateEntry(entry);
+                message = "Journal saved successfully!";
+            }
+            else if (existing.Id == entry.Id)
+            {
+                await JournalService.UpdateEntry(entry);
+                message = "Journal updated successfully!";
+            }
+            else
+            {
+                message = "A journal already exists for today.";
+                return;
+            }
+
+            // Reset for new entry
+            entry = new JournalEntry();
+            primaryMood = string.Empty;
+            tagSelections.Clear();
+            CustomTag = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            message = ex.Message;
+        }
+    }
+}

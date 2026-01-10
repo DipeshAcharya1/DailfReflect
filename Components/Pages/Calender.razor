@@ -1,0 +1,108 @@
+@page "/calendar"
+@using DailyReflect.Components.Models
+@using DailyReflect.Components.Services
+@inject JournalService JournalService
+
+<link href="css/calendar.css" rel="stylesheet" />
+
+<h3>Journal Calendar</h3>
+
+<div class="calendar-nav">
+    <button @onclick="PrevMonth">&lt;</button>
+    <span>@CurrentMonth.ToString("MMMM yyyy")</span>
+    <button @onclick="NextMonth">&gt;</button>
+</div>
+
+<div class="calendar-grid">
+    @foreach (var dayName in DayNames)
+    {
+        <div class="day-name">@dayName</div>
+    }
+
+    @foreach (var day in CalendarDays)
+    {
+        if (day == DateTime.MinValue)
+        {
+            <div class="day empty"></div>
+        }
+        else
+        {
+            bool hasEntry = JournalDates.Contains(day.Date);
+            <button class="day @(hasEntry ? "has-entry" : "")"
+                    @onclick="() => OnDateClick(day.Date)">
+                @day.Day
+            </button>
+        }
+    }
+</div>
+
+@if (SelectedEntry != null)
+{
+    <div class="journal-preview">
+        <h4>@SelectedEntry.Title</h4>
+        <span>@SelectedEntry.Date.ToString("dd MMM yyyy")</span>
+        <p>@SelectedEntry.Description</p>
+        <div class="journal-moods">
+            <span class="mood primary">@SelectedEntry.PrimaryMood</span>
+            <span class="mood secondary">@SelectedEntry.SecondaryMood</span>
+        </div>
+        <div class="journal-tags">
+            @foreach (var tag in SelectedEntry.Tags)
+            {
+                <span class="tag">@tag</span>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private DateTime CurrentMonth = DateTime.Today;
+    private List<DateTime> CalendarDays = new List<DateTime>();
+    private HashSet<DateTime> JournalDates = new HashSet<DateTime>();
+    private string[] DayNames = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+
+    private JournalEntry SelectedEntry; // selected journal to display
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadJournalDates();
+        GenerateCalendar(CurrentMonth);
+    }
+
+    private async Task LoadJournalDates()
+    {
+        var journals = await JournalService.GetAllEntries();
+        JournalDates = journals.Select(j => j.Date.Date).ToHashSet();
+    }
+
+    private void GenerateCalendar(DateTime month)
+    {
+        CalendarDays.Clear();
+
+        var firstDay = new DateTime(month.Year, month.Month, 1);
+        var daysInMonth = DateTime.DaysInMonth(month.Year, month.Month);
+
+        for (int i = 0; i < (int)firstDay.DayOfWeek; i++)
+            CalendarDays.Add(DateTime.MinValue);
+
+        for (int day = 1; day <= daysInMonth; day++)
+            CalendarDays.Add(new DateTime(month.Year, month.Month, day));
+    }
+
+    private void PrevMonth()
+    {
+        CurrentMonth = CurrentMonth.AddMonths(-1);
+        GenerateCalendar(CurrentMonth);
+    }
+
+    private void NextMonth()
+    {
+        CurrentMonth = CurrentMonth.AddMonths(1);
+        GenerateCalendar(CurrentMonth);
+    }
+
+    private async Task OnDateClick(DateTime date)
+    {
+        SelectedEntry = await JournalService.GetEntryByDate(date);
+    }
+}
