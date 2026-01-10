@@ -1,0 +1,149 @@
+@page "/dashboard"
+@using DailyReflect.Components.Models
+@using DailyReflect.Components.Services
+@inject JournalService JournalService
+@inject IJSRuntime JS
+
+<link href="css/dashboard.css" rel="stylesheet" />
+
+<h3>Dashboard Analytics & Insights</h3>
+
+<div class="dashboard-filters">
+    <label>From: <input type="date" @bind="StartDate" /></label>
+    <label>To: <input type="date" @bind="EndDate" /></label>
+    <button @onclick="ApplyFilters">Apply</button>
+</div>
+
+<div class="dashboard-stats">
+    <div class="stat-card mood-card">
+        <h4>Most Frequent Mood</h4>
+        <p>@MostFrequentMood</p>
+    </div>
+    <div class="stat-card streak-card">
+        <h4>Current Streak</h4>
+        <p>@CurrentStreak days</p>
+    </div>
+    <div class="stat-card streak-card">
+        <h4>Longest Streak</h4>
+        <p>@LongestStreak days</p>
+    </div>
+    <div class="stat-card missed-card">
+        <h4>Missed Days</h4>
+        <p>@MissedDays.Count</p>
+    </div>
+</div>
+
+<div class="dashboard-charts">
+    <div class="chart-card">
+        <h4>Mood Distribution</h4>
+        <canvas id="moodChart"></canvas>
+    </div>
+    <div class="chart-card">
+        <h4>Most Used Tags</h4>
+        <canvas id="tagChart"></canvas>
+    </div>
+    <div class="chart-card">
+        <h4>Word Count Trends</h4>
+        <canvas id="wordChart"></canvas>
+    </div>
+</div>
+
+@code {
+    private List<JournalEntry> allJournals = new();
+    private List<JournalEntry> filteredJournals = new();
+    private DateTime? StartDate;
+    private DateTime? EndDate;
+
+    private int CurrentStreak;
+    private int LongestStreak;
+    private List<DateTime> MissedDays = new();
+
+    private Dictionary<string, int> MoodCounts = new();
+    private string MostFrequentMood;
+
+    private Dictionary<string, int> TagCounts = new();
+    private List<int> WordCounts = new();
+    private List<string> EntryDates = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        allJournals = await JournalService.GetAllEntries();
+        ApplyFilters();
+    }
+
+    private void ApplyFilters()
+    {
+        filteredJournals = allJournals
+            .Where(j => (!StartDate.HasValue || j.Date >= StartDate.Value)
+                     && (!EndDate.HasValue || j.Date <= EndDate.Value))
+            .OrderBy(j => j.Date)
+            .ToList();
+
+        CalculateStreaks();
+        CalculateMoodAnalytics();
+        CalculateTagAnalytics();
+        CalculateWordCountTrends();
+        _ = InvokeAsync(RenderCharts);
+    }
+
+    private void CalculateStreaks()
+    {
+        if (!filteredJournals.Any()) return;
+        filteredJournals = filteredJournals.OrderBy(j => j.Date).ToList();
+
+        CurrentStreak = 0;
+        LongestStreak = 0;
+        MissedDays.Clear();
+        DateTime today = DateTime.Today;
+        int streak = 1;
+
+        for (int i = 0; i < filteredJournals.Count; i++)
+        {
+            if (i > 0)
+            {
+                var diff = (filteredJournals[i].Date - filteredJournals[i - 1].Date).Days;
+                if (diff == 1) streak++;
+                else if (diff > 1)
+                {
+                    MissedDays.AddRange(Enumerable.Range(1, diff - 1)
+                        .Select(d => filteredJournals[i - 1].Date.AddDays(d)));
+                    streak = 1;
+                }
+            }
+            if (streak > LongestStreak) LongestStreak = streak;
+        }
+
+        var lastEntry = filteredJournals.Last().Date;
+        CurrentStreak = (today - lastEntry).Days <= 1 ? streak : 0;
+    }
+
+    private void CalculateMoodAnalytics()
+    {
+        MoodCounts = filteredJournals
+            .GroupBy(j => j.PrimaryMood)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        MostFrequentMood = MoodCounts.OrderByDescending(kv => kv.Value).FirstOrDefault().Key ?? "-";
+    }
+
+    private void CalculateTagAnalytics()
+    {
+        TagCounts = filteredJournals
+            .SelectMany(j => j.Tags)
+            .GroupBy(t => t)
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+
+    private void CalculateWordCountTrends()
+    {
+        WordCounts = filteredJournals.Select(j => string.IsNullOrEmpty(j.Description) ? 0 : j.Description.Split(' ').Length).ToList();
+        EntryDates = filteredJournals.Select(j => j.Date.ToString("dd MMM")).ToList();
+    }
+
+    private async Task RenderCharts()
+    {
+        await JS.InvokeVoidAsync("renderMoodChart", MoodCounts);
+        await JS.InvokeVoidAsync("renderTagChart", TagCounts);
+        await JS.InvokeVoidAsync("renderWordChart", EntryDates, WordCounts);
+    }
+}

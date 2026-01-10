@@ -1,166 +1,157 @@
-.journal-form {
-    width: 400px;
-    margin: 20px auto;
-    padding: 20px;
-    border: 1px solid #ccc;
-    border-radius: 10px;
-    background-color: #f9f9f9;
-}
-
-.journal-form input,
-.journal-form textarea,
-.journal-form select {
-    width: 100%;
-    margin-bottom: 10px;
-    padding: 8px;
-    border-radius: 5px;
-    border: 1px solid #ccc;
-}
-
-.journal-form button {
-    background-color: #007bff;
-    color: white;
-    padding: 8px 15px;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-.journal-form button:hover {
-    background-color: #0056b3;
-}
-
-.journal-table {
-    width: 90%;
-    margin: 20px auto;
-    border-collapse: collapse;
-}
-
-.journal-table th,
-.journal-table td {
-    border: 1px solid #ddd;
-    padding: 10px;
-    text-align: left;
-}
-
-.journal-table th {
-    background-color: #f2f2f2;
-}
-
-.journal-table button {
-    margin-right: 5px;
-    padding: 5px 10px;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-.journal-table button:hover {
-    opacity: 0.8;
-}
-
-
-/* General styling */
+/* --- BODY & PAGE --- */
 body {
-    font-family: Arial, sans-serif;
-    background-color: #f9f9f9;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to bottom right, #eef2f7, #d9e2ec);
     color: #333;
-    margin: 20px;
+    margin: 0;
+    padding: 0;
 }
 
-/* Form styling */
+/* --- FORM CONTAINER --- */
 .journal-form {
-    background-color: #fff;
-    padding: 20px;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    max-width: 600px;
-    margin-bottom: 30px;
+    max-width: 700px;
+    margin: 40px auto;
+    background-color: #ffffff;
+    padding: 30px 35px;
+    border-radius: 20px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+    transition: all 0.3s ease-in-out;
 }
 
+.journal-form:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+}
+
+/* --- FORM HEADINGS --- */
+.journal-form h3 {
+    font-size: 26px;
+    font-weight: 700;
+    text-align: center;
+    color: #4CAF50;
+    margin-bottom: 25px;
+    letter-spacing: 0.5px;
+}
+
+/* --- INPUTS & TEXTAREAS --- */
 .journal-form input,
 .journal-form textarea,
 .journal-form select {
-    display: block;
     width: 100%;
-    padding: 10px;
-    margin-bottom: 15px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    border-radius: 12px;
     border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 14px;
+    font-size: 15px;
+    outline: none;
+    transition: all 0.3s ease;
 }
 
+.journal-form input:focus,
+.journal-form textarea:focus,
+.journal-form select:focus {
+    border-color: #4CAF50;
+    box-shadow: 0 0 10px rgba(76,175,80,0.3);
+}
+
+/* --- BUTTONS --- */
 .journal-form button {
-    background-color: #4CAF50;
-    color: white;
-    padding: 10px 18px;
-    border: none;
-    border-radius: 8px;
+    padding: 12px 22px;
+    border-radius: 15px;
     cursor: pointer;
-    font-size: 14px;
-    margin-right: 10px;
-    transition: background-color 0.3s ease;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    transition: all 0.3s ease;
 }
 
-.journal-form button:hover {
-    background-color: #45a049;
+.journal-form button:first-of-type {
+    background: linear-gradient(90deg, #4CAF50, #43A047);
+    color: white;
 }
 
-/* Tags */
+.journal-form button:first-of-type:hover {
+    background: linear-gradient(90deg, #43A047, #388E3C);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(76,175,80,0.3);
+}
+
+.journal-form button:last-of-type {
+    background: linear-gradient(90deg, #2196F3, #1E88E5);
+    color: white;
+    margin-left: 10px;
+}
+
+.journal-form button:last-of-type:hover {
+    background: linear-gradient(90deg, #1E88E5, #1976D2);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(33,150,243,0.3);
+}
+
+/* --- TAGS --- */
 .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 15px;
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
-.tags label {
-    background-color: #e0e0e0;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 13px;
+.tag-button {
+    padding: 8px 16px;
+    background-color: #f1f1f1;
+    border-radius: 25px;
     cursor: pointer;
     user-select: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: #555;
+    transition: all 0.3s ease;
 }
 
-.tags input[type="checkbox"] {
-    margin-right: 5px;
+.tag-button:hover {
+    background-color: #e0e0e0;
+    transform: scale(1.05);
 }
 
-/* Table styling */
-.journal-table {
-    width: 100%;
-    border-collapse: collapse;
+.tag-button.selected {
+    background: linear-gradient(90deg, #4CAF50, #43A047);
+    color: white;
+    font-weight: 600;
+    box-shadow: 0 4px 15px rgba(76,175,80,0.3);
+}
+
+/* --- CUSTOM TAG INPUT --- */
+.journal-form input[placeholder="Custom tag"] {
+    width: auto;
+    display: inline-block;
+    max-width: 70%;
+}
+
+.journal-form button:last-of-type {
+    display: inline-block;
+    vertical-align: top;
+}
+
+/* --- MESSAGES --- */
+.journal-form p {
+    font-size: 14px;
+    color: #d32f2f; /* error message */
+    margin-top: 12px;
+    text-align: center;
+}
+
+/* --- TEXTAREA --- */
+.journal-form textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+/* --- SELECT --- */
+.journal-form select {
+    appearance: none;
+    background: url('data:image/svg+xml;utf8,<svg fill="%23333" height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 10px center;
     background-color: #fff;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-}
-
-.journal-table th,
-.journal-table td {
-    text-align: left;
-    padding: 12px 15px;
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.journal-table th {
-    background-color: #f5f5f5;
-    font-weight: 600;
-}
-
-.journal-table tr:hover {
-    background-color: #f1f9ff;
-}
-
-.journal-table button {
-    background-color: #2196F3;
-    padding: 6px 12px;
-    font-size: 12px;
-}
-
-.journal-table button:hover {
-    background-color: #1976D2;
+    background-size: 16px;
 }
 
 
@@ -176,148 +167,216 @@ body {
 
 
 
-/* Filters */
+
+
+
+
+
+
+
+
+/* --- FILTERS --- */
 .filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
-    margin-bottom: 20px;
-    align-items: center;
-}
-
-.filters label {
-    display: flex;
-    flex-direction: column;
-    font-size: 14px;
-}
-
-.filters input,
-.filters select {
-    padding: 6px 10px;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-    font-size: 14px;
-}
-
-.filters button {
-    background-color: #FF9800;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-size: 14px;
-}
-
-.filters button:hover {
-    background-color: #FB8C00;
-}
-
-/* Filters */
-.filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
+    gap: 15px;
     margin-bottom: 25px;
+    align-items: center;
+    justify-content: center;
 }
 
 .filters input,
 .filters select {
-    padding: 8px 12px;
-    border-radius: 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
     border: 1px solid #ccc;
+    font-size: 14px;
+    transition: all 0.3s ease;
+}
+
+.filters input:focus,
+.filters select:focus {
+    border-color: #4CAF50;
+    box-shadow: 0 0 10px rgba(76,175,80,0.3);
+    outline: none;
 }
 
 .filters button {
-    padding: 8px 16px;
-    border-radius: 8px;
+    padding: 10px 18px;
+    border-radius: 12px;
     border: none;
-    background: orange;
-    cursor: pointer;
     font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
 }
 
-/* Cards */
+.filters button:first-of-type {
+    background: linear-gradient(90deg, #FF9800, #FB8C00);
+    color: white;
+}
+
+.filters button:first-of-type:hover {
+    background: linear-gradient(90deg, #FB8C00, #F57C00);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(255,152,0,0.3);
+}
+
+.filters button:last-of-type {
+    background: linear-gradient(90deg, #9E9E9E, #757575);
+    color: white;
+}
+
+.filters button:last-of-type:hover {
+    background: linear-gradient(90deg, #757575, #616161);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(158,158,158,0.3);
+}
+
+/* --- JOURNAL CARDS --- */
 .journal-cards {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 20px;
 }
 
+/* --- SINGLE CARD --- */
 .journal-card {
-    background: #fff;
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 25px 30px;
+    box-shadow: 0 12px 25px rgba(0,0,0,0.08);
+    transition: all 0.3s ease-in-out;
 }
 
-/* Header */
+.journal-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 35px rgba(0,0,0,0.12);
+}
+
+/* --- HEADER --- */
 .journal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    margin-bottom: 12px;
 }
 
 .journal-header h4 {
     margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #4CAF50;
 }
 
-.journal-date {
+.journal-header span {
     font-size: 13px;
     color: #777;
 }
 
-/* Content */
-.journal-content {
-    margin: 12px 0;
+/* --- DESCRIPTION --- */
+.journal-card p {
     line-height: 1.6;
+    margin: 10px 0 15px;
+    font-size: 15px;
+    color: #555;
 }
 
-/* Moods */
+/* --- MOODS --- */
 .journal-moods {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .mood {
-    padding: 5px 12px;
-    border-radius: 20px;
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 25px;
     font-size: 13px;
-    margin-right: 6px;
+    margin-right: 8px;
+    font-weight: 500;
 }
 
 .mood.primary {
-    background: #ffe082;
+    background: linear-gradient(90deg, #FFE082, #FFD54F);
+    color: #555;
 }
 
 .mood.secondary {
-    background: #b2ebf2;
+    background: linear-gradient(90deg, #B2EBF2, #80DEEA);
+    color: #555;
 }
 
-/* Tags */
+/* --- TAGS --- */
 .journal-tags {
-    margin-bottom: 12px;
+    margin-bottom: 15px;
 }
 
 .tag {
     display: inline-block;
     background: #e0e0e0;
-    padding: 5px 10px;
-    border-radius: 16px;
-    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 25px;
+    font-size: 13px;
     margin: 4px 6px 0 0;
+    transition: all 0.3s ease;
 }
 
-/* Actions */
+.tag:hover {
+    background: #d5d5d5;
+    transform: scale(1.05);
+}
+
+/* --- ACTION BUTTONS --- */
 .journal-actions {
     display: flex;
-    gap: 10px;
+    gap: 12px;
+    margin-top: 10px;
 }
 
 .journal-actions button {
-    padding: 7px 14px;
-    border-radius: 8px;
+    padding: 8px 16px;
+    border-radius: 12px;
     border: none;
+    font-weight: 600;
     cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 14px;
 }
 
-.journal-actions .danger {
-    background: #ff5252;
+.journal-actions button:hover {
+    transform: translateY(-2px);
+}
+
+.journal-actions button:first-of-type {
+    background: linear-gradient(90deg, #4CAF50, #43A047);
     color: white;
+}
+
+.journal-actions button:first-of-type:hover {
+    box-shadow: 0 6px 18px rgba(76,175,80,0.3);
+}
+
+.journal-actions button.danger {
+    background: linear-gradient(90deg, #FF5252, #FF1744);
+    color: white;
+}
+
+.journal-actions button.danger:hover {
+    box-shadow: 0 6px 18px rgba(255,82,82,0.3);
+}
+
+/* --- RESPONSIVE --- */
+@media (max-width: 768px) {
+    .journal-cards {
+        gap: 15px;
+    }
+
+    .journal-card {
+        padding: 20px;
+    }
+
+    .filters {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
 }

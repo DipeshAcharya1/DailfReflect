@@ -3,7 +3,7 @@
 @using DailyReflect.Components.Services
 @inject JournalService JournalService
 
-<link href="css/journallist.css" rel="stylesheet" />
+<link href="css/journalList.css" rel="stylesheet" />
 
 <h3>My Journal Entries</h3>
 
@@ -11,29 +11,37 @@
 <input type="text" placeholder="Search by title, description, or tag..."
        @bind="searchTerm" @bind:event="oninput" class="search-box" />
 
-<!-- Paginated journal list -->
-<ul class="journal-list">
+<!-- Journal Cards -->
+<div class="journal-cards">
     @foreach (var entry in PagedEntries)
     {
-        <li class="journal-item">
-            <strong>@entry.Date.ToShortDateString() - @entry.Title</strong>
+        <div class="journal-card">
+            <div class="card-header">
+                <strong>@entry.Title</strong>
+                <span class="date">@entry.Date.ToString("dd MMM yyyy")</span>
+            </div>
             
-            <p>@entry.Description</p>
+            <p class="description">@entry.Description</p>
 
-            <p class="tags">Tags: @string.Join(", ", entry.Tags ?? new List<string>())</p>
-
-            <p class="mood">
-                Mood: @entry.PrimaryMood
+            <div class="moods">
+                <span class="mood primary">@entry.PrimaryMood</span>
                 @if (!string.IsNullOrEmpty(entry.SecondaryMood))
                 {
-                    <span>, Secondary: @entry.SecondaryMood</span>
+                    <span class="mood secondary">@entry.SecondaryMood</span>
                 }
-            </p>
-        </li>
-    }
-</ul>
+            </div>
 
-<!-- Pagination controls -->
+            <div class="tags">
+                @foreach (var tag in entry.Tags ?? new List<string>())
+                {
+                    <span class="tag">@tag</span>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Pagination Controls -->
 <div class="pagination">
     <button @onclick="PreviousPage" disabled="@(_currentPage == 1)">Previous</button>
     <span>Page @_currentPage of @_totalPages</span>
@@ -51,7 +59,6 @@
         allEntries = await JournalService.GetAllEntries();
     }
 
-    // Filtered entries based on search term
     private IEnumerable<JournalEntry> FilteredEntries => allEntries
         .Where(e =>
             string.IsNullOrWhiteSpace(searchTerm) ||
@@ -59,11 +66,10 @@
             e.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
             (e.Tags != null && e.Tags.Any(t => t.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
         )
-        .OrderByDescending(e => e.Date); // newest first
+        .OrderByDescending(e => e.Date);
 
     private int _totalPages => (int)Math.Ceiling((double)FilteredEntries.Count() / _pageSize);
 
-    // Paginated entries for current page
     private IEnumerable<JournalEntry> PagedEntries => FilteredEntries
         .Skip((_currentPage - 1) * _pageSize)
         .Take(_pageSize);

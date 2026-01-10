@@ -1,0 +1,129 @@
+/* ====== Filters ====== */
+.dashboard-filters {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 30px;
+}
+
+.dashboard-filters label {
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    color: #333;
+}
+
+.dashboard-filters input,
+.dashboard-filters button {
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    outline: none;
+}
+
+.dashboard-filters button {
+    background: linear-gradient(90deg, #4a90e2, #357ab7);
+    color: white;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.dashboard-filters button:hover {
+    background: linear-gradient(90deg, #357ab7, #2a5c95);
+}
+
+/* ====== Stats Cards ====== */
+.dashboard-stats {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 40px;
+}
+
+.stat-card {
+    flex: 1 1 200px;
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    transition: all 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 35px rgba(0,0,0,0.18);
+}
+
+.stat-card h4 {
+    margin-bottom: 12px;
+    color: #555;
+    font-size: 16px;
+}
+
+.stat-card p {
+    font-size: 22px;
+    font-weight: bold;
+    color: #4a90e2;
+}
+
+/* ====== Charts Cards ====== */
+.dashboard-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 35px;
+}
+
+.chart-card {
+    background: white;
+    padding: 25px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    transition: all 0.3s;
+}
+
+.chart-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(0,0,0,0.15);
+}
+
+.chart-card h4 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 18px;
+    color: #555;
+}
+
+/* ====== Page Header ====== */
+h3 {
+    text-align: center;
+    font-size: 1.8rem;
+    margin-bottom: 25px;
+    color: #333;
+}
+
+/* ====== Inputs & Buttons ====== */
+input:focus {
+    border-color: #4a90e2;
+    box-shadow: 0 0 8px rgba(74, 144, 226, 0.3);
+}
+
+/* ====== Responsive ====== */
+@media (max-width: 768px) {
+    .dashboard-stats {
+        flex-direction: column;
+        align-items: center;
+    }
+    .dashboard-charts {
+        grid-template-columns: 1fr;
+    }
+    .dashboard-filters {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

@@ -1,100 +1,147 @@
-/* --- General Body Styling (optional) --- */
+/* --- General Page Styling --- */
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f4f6f8;
+    font-family: 'Poppins', sans-serif;
+    background-color: #f2f4f7;
     color: #333;
     margin: 0;
     padding: 20px;
 }
 
+h3 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #4a90e2;
+    letter-spacing: 1px;
+}
+
 /* --- Search Box --- */
 .search-box {
     width: 100%;
-    max-width: 500px;
-    padding: 12px 16px;
-    margin-bottom: 25px;
-    border-radius: 12px;
+    max-width: 700px;
+    margin: 0 auto 30px auto;
+    display: block;
+    padding: 14px 20px;
+    border-radius: 30px;
     border: 1px solid #ccc;
-    font-size: 1rem;
+    font-size: 1.1rem;
     outline: none;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.08);
     transition: all 0.3s ease;
 }
 
 .search-box:focus {
-    border-color: #1e90ff;
-    box-shadow: 0 0 10px rgba(30,144,255,0.3);
+    border-color: #4a90e2;
+    box-shadow: 0 0 12px rgba(74,144,226,0.3);
 }
 
-/* --- Journal List Container --- */
-.journal-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 20px;
+/* --- Journal Cards Container --- */
+.journal-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    max-width: 900px;
+    margin: 0 auto;
 }
 
-/* --- Each Journal Entry Card --- */
-.journal-item {
-    background-color: #ffffff;
-    border-radius: 15px;
-    padding: 20px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+/* --- Journal Card --- */
+.journal-card {
+    background: linear-gradient(145deg, #ffffff, #f9f9f9);
+    border-radius: 25px;
+    padding: 25px 30px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
     transition: all 0.3s ease;
     display: flex;
     flex-direction: column;
+}
+
+.journal-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.18);
+}
+
+/* --- Card Header --- */
+.card-header {
+    display: flex;
     justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
 }
 
-.journal-item:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+.card-header strong {
+    font-size: 1.4rem;
+    color: #222;
 }
 
-/* --- Title Styling --- */
-.journal-item strong {
-    font-size: 1.2rem;
-    color: #111;
-    margin-bottom: 8px;
-}
-
-/* --- Description Styling --- */
-.journal-item p {
-    margin: 5px 0;
-    color: #555;
-    line-height: 1.5;
-}
-
-/* --- Tags Styling --- */
-.journal-item .tags {
-    font-style: italic;
+.card-header .date {
+    font-size: 0.95rem;
     color: #888;
+}
+
+/* --- Description --- */
+.description {
+    font-size: 1rem;
+    color: #555;
+    line-height: 1.6rem;
+    margin-bottom: 15px;
+}
+
+/* --- Mood Tags --- */
+.moods {
+    margin-bottom: 12px;
+}
+
+.mood {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 25px;
     font-size: 0.9rem;
-}
-
-/* --- Mood Styling --- */
-.journal-item .mood {
     font-weight: 600;
-    color: #1e90ff;
+    color: white;
+    margin-right: 8px;
+    background: linear-gradient(90deg, #4a90e2, #357ab7);
 }
 
-/* --- Pagination Styling --- */
+.mood.secondary {
+    background: linear-gradient(90deg, #50e3c2, #29b6f6);
+}
+
+/* --- Tag Badges --- */
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.tag {
+    background: #e0e0e0;
+    color: #555;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.tag:hover {
+    background: #d0d0d0;
+    transform: scale(1.05);
+}
+
+/* --- Pagination --- */
 .pagination {
     display: flex;
     justify-content: center;
     align-items: center;
     gap: 12px;
     margin-top: 30px;
-    flex-wrap: wrap;
 }
 
 .pagination button {
-    padding: 8px 16px;
+    padding: 10px 20px;
+    border-radius: 25px;
     border: none;
-    border-radius: 8px;
-    background-color: #1e90ff;
+    background-color: #4a90e2;
     color: white;
     font-weight: 600;
     cursor: pointer;
@@ -102,7 +149,7 @@ body {
 }
 
 .pagination button:hover:not(:disabled) {
-    background-color: #0f6fc9;
+    background-color: #357ab7;
     transform: scale(1.05);
 }
 
@@ -117,10 +164,16 @@ body {
     color: #333;
 }
 
-/* --- Responsive Adjustments --- */
+/* --- Responsive --- */
+@media (max-width: 1000px) {
+    .journal-cards {
+        padding: 0 15px;
+    }
+}
+
 @media (max-width: 600px) {
-    .journal-list {
-        grid-template-columns: 1fr;
+    .journal-card {
+        padding: 20px;
     }
 
     .search-box {

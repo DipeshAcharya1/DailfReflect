@@ -44,13 +44,10 @@
     <div class="tags">
         @foreach (var tag in PrebuiltTags)
         {
-            <label>
-                <input type="checkbox" 
-                       value="@tag" 
-                       checked="@tagSelections.Contains(tag)" 
-                       @onchange="e => ToggleTag(tag, e)" />
+            <span class="tag-button @(tagSelections.Contains(tag) ? "selected" : "")"
+                  @onclick="() => ToggleTagButton(tag)">
                 @tag
-            </label>
+            </span>
         }
     </div>
 
@@ -118,14 +115,13 @@
             entry.SecondaryMood = string.Empty;
     }
 
-    // Tag checkbox toggle
-    private void ToggleTag(string tag, ChangeEventArgs e)
+    // Tag button toggle
+    private void ToggleTagButton(string tag)
     {
-        bool isChecked = e.Value is bool b && b;
-        if (isChecked)
-            tagSelections.Add(tag);
-        else
+        if (tagSelections.Contains(tag))
             tagSelections.Remove(tag);
+        else
+            tagSelections.Add(tag);
     }
 
     private void AddCustomTag()
