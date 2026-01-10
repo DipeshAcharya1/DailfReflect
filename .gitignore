@@ -1,0 +1,31 @@
+# Ignore build output folders
+bin/
+obj/
+
+# User-specific files
+*.user
+*.suo
+*.vs/
+*.ncb
+*.log
+
+# Visual Studio temporary files
+*.pdb
+*.exe
+*.dll
+
+# MacOS/Linux temp files
+.DS_Store
+*.swp
+
+# Rider/JetBrains
+.idea/
+
+# NuGet
+*.nupkg
+packages/
+*.nuget.g.props
+*.nuget.g.targets
+
+# VS Code
+.vscode/
