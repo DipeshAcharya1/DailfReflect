@@ -58,11 +58,14 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Blazored.TextEditor" Version="1.1.3" />
         <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.1" />
         <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
         <PackageReference Include="sqlite-net-pcl" Version="1.9.172" />
+        <PackageReference Include="Syncfusion.Blazor" Version="32.1.22" />
+        <PackageReference Include="Syncfusion.Blazor.RichTextEditor" Version="32.1.22" />
     </ItemGroup>
 
 </Project>

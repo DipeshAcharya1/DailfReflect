@@ -1,0 +1,129 @@
+/* --- General Body Styling (optional) --- */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f6f8;
+    color: #333;
+    margin: 0;
+    padding: 20px;
+}
+
+/* --- Search Box --- */
+.search-box {
+    width: 100%;
+    max-width: 500px;
+    padding: 12px 16px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    border: 1px solid #ccc;
+    font-size: 1rem;
+    outline: none;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+}
+
+.search-box:focus {
+    border-color: #1e90ff;
+    box-shadow: 0 0 10px rgba(30,144,255,0.3);
+}
+
+/* --- Journal List Container --- */
+.journal-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+}
+
+/* --- Each Journal Entry Card --- */
+.journal-item {
+    background-color: #ffffff;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.journal-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+}
+
+/* --- Title Styling --- */
+.journal-item strong {
+    font-size: 1.2rem;
+    color: #111;
+    margin-bottom: 8px;
+}
+
+/* --- Description Styling --- */
+.journal-item p {
+    margin: 5px 0;
+    color: #555;
+    line-height: 1.5;
+}
+
+/* --- Tags Styling --- */
+.journal-item .tags {
+    font-style: italic;
+    color: #888;
+    font-size: 0.9rem;
+}
+
+/* --- Mood Styling --- */
+.journal-item .mood {
+    font-weight: 600;
+    color: #1e90ff;
+}
+
+/* --- Pagination Styling --- */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-top: 30px;
+    flex-wrap: wrap;
+}
+
+.pagination button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    background-color: #1e90ff;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.pagination button:hover:not(:disabled) {
+    background-color: #0f6fc9;
+    transform: scale(1.05);
+}
+
+.pagination button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+    transform: scale(1);
+}
+
+.pagination span {
+    font-weight: 600;
+    color: #333;
+}
+
+/* --- Responsive Adjustments --- */
+@media (max-width: 600px) {
+    .journal-list {
+        grid-template-columns: 1fr;
+    }
+
+    .search-box {
+        max-width: 100%;
+    }
+}
