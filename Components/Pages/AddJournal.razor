@@ -11,8 +11,7 @@
 
 <div class="journal-form">
     <!-- Title -->
-    <input placeholder="Title" 
-           value="@entry.Title" 
+    <input placeholder="Title" value="@entry.Title"
            @oninput="e => entry.Title = e.Value?.ToString() ?? string.Empty" />
 
     <!-- Description -->
@@ -30,14 +29,17 @@
         <option>Angry</option>
     </select>
 
-    <!-- Secondary Mood -->
-    <select value="@entry.SecondaryMood" @onchange="SecondaryMoodChanged">
-        <option value="">Select Secondary Mood</option>
+    <!-- Secondary Moods (Selectable Tags) -->
+    <h4>Secondary Moods (Optional)</h4>
+    <div class="tags">
         @foreach (var mood in SecondaryMoods)
         {
-            <option value="@mood">@mood</option>
+            <span class="tag-button @(selectedSecondaryMoods.Contains(mood) ? "selected" : "")"
+                  @onclick="() => ToggleSecondaryMood(mood)">
+                @mood
+            </span>
         }
-    </select>
+    </div>
 
     <!-- Tags -->
     <h4>Tags</h4>
@@ -51,13 +53,12 @@
         }
     </div>
 
-    <input placeholder="Custom tag" 
-           value="@CustomTag" 
+    <input placeholder="Custom tag" value="@CustomTag"
            @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
-    <button @onclick="AddCustomTag">Add Tag</button>
+    <button class="secondary-btn" @onclick="AddCustomTag">Add Tag</button>
 
     <!-- Save -->
-    <button @onclick="SaveEntry">Save</button>
+    <button class="primary-btn" @onclick="SaveEntry">Save</button>
 
     @if (!string.IsNullOrEmpty(message))
     {
@@ -70,11 +71,10 @@
     private string message;
     private string CustomTag;
 
-    // Primary/Secondary moods
     private string primaryMood = "";
     private List<string> SecondaryMoods = new List<string>();
+    private HashSet<string> selectedSecondaryMoods = new();
 
-    // Tags
     private readonly List<string> PrebuiltTags = new()
     {
         "Work","Career","Studies","Family","Friends","Relationships",
@@ -86,18 +86,12 @@
 
     private HashSet<string> tagSelections = new();
 
-    // Primary mood changed
     private void PrimaryMoodChanged(ChangeEventArgs e)
     {
         primaryMood = e.Value?.ToString() ?? string.Empty;
         entry.PrimaryMood = primaryMood;
         UpdateSecondaryMoods();
-    }
-
-    // Secondary mood changed
-    private void SecondaryMoodChanged(ChangeEventArgs e)
-    {
-        entry.SecondaryMood = e.Value?.ToString() ?? string.Empty;
+        selectedSecondaryMoods.Clear();
     }
 
     private void UpdateSecondaryMoods()
@@ -110,12 +104,16 @@
             "Angry" => new List<string> { "Frustrated", "Irritated", "Annoyed" },
             _ => new List<string>()
         };
-
-        if (!SecondaryMoods.Contains(entry.SecondaryMood))
-            entry.SecondaryMood = string.Empty;
     }
 
-    // Tag button toggle
+    private void ToggleSecondaryMood(string mood)
+    {
+        if (selectedSecondaryMoods.Contains(mood))
+            selectedSecondaryMoods.Remove(mood);
+        else
+            selectedSecondaryMoods.Add(mood);
+    }
+
     private void ToggleTagButton(string tag)
     {
         if (tagSelections.Contains(tag))
@@ -135,15 +133,14 @@
 
     private void SyncTags()
     {
-        entry.Tags = tagSelections.ToList();
+        entry.Tags = tagSelections.Concat(selectedSecondaryMoods).ToList();
     }
 
     protected override async Task OnInitializedAsync()
     {
-        // Initialize tag selection
         tagSelections.Clear();
+        selectedSecondaryMoods.Clear();
 
-        // Load existing journal if editing
         var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
         if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)
             .TryGetValue("date", out var dateStr))
@@ -156,7 +153,11 @@
                     entry = existing;
                     primaryMood = entry.PrimaryMood;
                     UpdateSecondaryMoods();
-                    foreach (var tag in entry.Tags)
+                    selectedSecondaryMoods = new HashSet<string>(
+                        !string.IsNullOrEmpty(entry.SecondaryMood)
+                        ? entry.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
+                        : Array.Empty<string>());
+                    foreach (var tag in entry.Tags.Except(selectedSecondaryMoods))
                         tagSelections.Add(tag);
                 }
             }
@@ -172,6 +173,7 @@
         }
 
         entry.Date = DateTime.Today;
+        entry.SecondaryMood = string.Join(", ", selectedSecondaryMoods);
         SyncTags();
 
         try
@@ -196,9 +198,10 @@
 
             // Reset for new entry
             entry = new JournalEntry();
-            primaryMood = string.Empty;
+            primaryMood = "";
+            selectedSecondaryMoods.Clear();
             tagSelections.Clear();
-            CustomTag = string.Empty;
+            CustomTag = "";
         }
         catch (Exception ex)
         {

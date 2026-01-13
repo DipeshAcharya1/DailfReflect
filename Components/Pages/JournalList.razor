@@ -1,7 +1,23 @@
 @page "/journals"
 @using DailyReflect.Components.Models
 @using DailyReflect.Components.Services
+@using PdfSharpCore.Drawing
+@using PdfSharpCore.Pdf
+@using System.IO
 @inject JournalService JournalService
+@inject IJSRuntime JS
+@inject NavigationManager NavigationManager
+
+<script>
+    window.downloadFileFromBytes = (filename, bytesBase64) => {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = "data:application/pdf;base64," + bytesBase64;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+</script>
 
 <link href="css/journalList.css" rel="stylesheet" />
 
@@ -10,6 +26,48 @@
 <!-- Search box -->
 <input type="text" placeholder="Search by title, description, or tag..."
        @bind="searchTerm" @bind:event="oninput" class="search-box" />
+
+<!-- Filters -->
+<div class="filters">
+    <select @bind="FilterPrimaryMood" class="filter-dropdown">
+        <option value="">Primary Mood</option>
+        <option>Happy</option>
+        <option>Excited</option>
+        <option>Relaxed</option>
+        <option>Grateful</option>
+        <option>Confident</option>
+        <option>Sad</option>
+        <option>Angry</option>
+        <option>Stressed</option>
+    </select>
+
+    <select @bind="FilterSecondaryMood" class="filter-dropdown">
+        <option value="">Secondary Mood</option>
+        <option>Happy</option>
+        <option>Excited</option>
+        <option>Relaxed</option>
+        <option>Grateful</option>
+        <option>Confident</option>
+        <option>Sad</option>
+        <option>Angry</option>
+        <option>Stressed</option>
+    </select>
+
+    <button class="reset-button" @onclick="ResetFilters">Reset Filters</button>
+</div>
+
+<!-- Date Range Picker -->
+<div class="date-range">
+    <label>Start Date:</label>
+    <input type="date" @bind="startDate" />
+    <label>End Date:</label>
+    <input type="date" @bind="endDate" />
+</div>
+
+<!-- Export PDF Button -->
+<div style="text-align:center; margin-bottom: 20px;">
+    <button class="export-button" @onclick="ExportToPDF">Export PDF by Date Range</button>
+</div>
 
 <!-- Journal Cards -->
 <div class="journal-cards">
@@ -20,7 +78,7 @@
                 <strong>@entry.Title</strong>
                 <span class="date">@entry.Date.ToString("dd MMM yyyy")</span>
             </div>
-            
+
             <p class="description">@entry.Description</p>
 
             <div class="moods">
@@ -37,6 +95,11 @@
                     <span class="tag">@tag</span>
                 }
             </div>
+
+            <div class="journal-actions">
+                <button class="edit-button" @onclick="() => EditJournal(entry)">Edit</button>
+                <button class="delete-button" @onclick="() => DeleteJournal(entry.Id)">Delete</button>
+            </div>
         </div>
     }
 </div>
@@ -51,8 +114,12 @@
 @code {
     private List<JournalEntry> allEntries = new();
     private string searchTerm = "";
+    private string FilterPrimaryMood = "";
+    private string FilterSecondaryMood = "";
     private int _currentPage = 1;
     private int _pageSize = 5;
+    private DateTime startDate = DateTime.Today.AddDays(-30);
+    private DateTime endDate = DateTime.Today;
 
     protected override async Task OnInitializedAsync()
     {
@@ -61,10 +128,13 @@
 
     private IEnumerable<JournalEntry> FilteredEntries => allEntries
         .Where(e =>
-            string.IsNullOrWhiteSpace(searchTerm) ||
-            e.Title.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-            e.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
-            (e.Tags != null && e.Tags.Any(t => t.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
+            (string.IsNullOrWhiteSpace(searchTerm) ||
+             e.Title.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+             e.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+             (e.Tags != null && e.Tags.Any(t => t.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))))
+            && (string.IsNullOrEmpty(FilterPrimaryMood) || e.PrimaryMood == FilterPrimaryMood)
+            && (string.IsNullOrEmpty(FilterSecondaryMood) || e.SecondaryMood == FilterSecondaryMood)
+            && e.Date.Date >= startDate.Date && e.Date.Date <= endDate.Date
         )
         .OrderByDescending(e => e.Date);
 
@@ -74,13 +144,73 @@
         .Skip((_currentPage - 1) * _pageSize)
         .Take(_pageSize);
 
-    private void NextPage()
+    private void NextPage() => _currentPage = Math.Min(_currentPage + 1, _totalPages);
+    private void PreviousPage() => _currentPage = Math.Max(_currentPage - 1, 1);
+
+    private void ResetFilters()
     {
-        if (_currentPage < _totalPages) _currentPage++;
+        searchTerm = "";
+        FilterPrimaryMood = "";
+        FilterSecondaryMood = "";
+        startDate = DateTime.Today.AddDays(-30);
+        endDate = DateTime.Today;
     }
 
-    private void PreviousPage()
+    private void EditJournal(JournalEntry entry)
     {
-        if (_currentPage > 1) _currentPage--;
+        NavigationManager.NavigateTo($"/add-journal?date={entry.Date:yyyy-MM-dd}");
+    }
+
+    private async Task DeleteJournal(int id)
+    {
+        await JournalService.DeleteEntry(id);
+        allEntries = await JournalService.GetAllEntries();
+        _currentPage = 1;
+    }
+
+    private async Task ExportToPDF()
+    {
+        var entriesToExport = allEntries
+            .Where(e => e.Date.Date >= startDate.Date && e.Date.Date <= endDate.Date)
+            .OrderBy(e => e.Date)
+            .ToList();
+
+        if (!entriesToExport.Any()) return;
+
+        using var ms = new MemoryStream();
+        var pdf = new PdfDocument();
+
+        foreach (var entry in entriesToExport)
+        {
+            var page = pdf.AddPage();
+            var gfx = XGraphics.FromPdfPage(page);
+            var font = new XFont("Arial", 12);
+            int yPoint = 40;
+
+            gfx.DrawString(entry.Title, new XFont("Arial", 16, XFontStyle.Bold), XBrushes.Black,
+                new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
+            yPoint += 30;
+
+            gfx.DrawString(entry.Date.ToString("dd MMM yyyy"), font, XBrushes.Gray,
+                new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
+            yPoint += 25;
+
+            gfx.DrawString(entry.Description, font, XBrushes.Black,
+                new XRect(40, yPoint, page.Width - 80, page.Height - yPoint), XStringFormats.TopLeft);
+            yPoint += 20;
+
+            gfx.DrawString("Moods: " + entry.PrimaryMood +
+                (string.IsNullOrEmpty(entry.SecondaryMood) ? "" : ", " + entry.SecondaryMood),
+                font, XBrushes.Blue, new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
+            yPoint += 20;
+
+            if (entry.Tags?.Any() == true)
+                gfx.DrawString("Tags: " + string.Join(", ", entry.Tags), font, XBrushes.Green,
+                    new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
+        }
+
+        pdf.Save(ms, false);
+        string base64 = Convert.ToBase64String(ms.ToArray());
+        await JS.InvokeVoidAsync("downloadFileFromBytes", "Journals.pdf", base64);
     }
 }

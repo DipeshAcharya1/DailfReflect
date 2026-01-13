@@ -119,11 +119,40 @@
 
     private void CalculateMoodAnalytics()
     {
-        MoodCounts = filteredJournals
-            .GroupBy(j => j.PrimaryMood)
-            .ToDictionary(g => g.Key, g => g.Count());
+        // Initialize categories
+        var moodCategories = new Dictionary<string, int>
+        {
+            { "Positive", 0 },
+            { "Neutral", 0 },
+            { "Negative", 0 }
+        };
 
-        MostFrequentMood = MoodCounts.OrderByDescending(kv => kv.Value).FirstOrDefault().Key ?? "-";
+        var positiveMoods = new[] { "Happy","Excited","Relaxed","Grateful","Confident" };
+        var neutralMoods = new[] { "Calm","Thoughtful","Curious","Nostalgic","Bored" };
+        var negativeMoods = new[] { "Sad","Angry","Stressed","Lonely","Anxious" };
+
+        foreach (var entry in filteredJournals)
+        {
+            var moods = new List<string> { entry.PrimaryMood };
+            if (!string.IsNullOrWhiteSpace(entry.SecondaryMood))
+                moods.AddRange(entry.SecondaryMood.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+            foreach (var mood in moods)
+            {
+                if (positiveMoods.Contains(mood)) moodCategories["Positive"]++;
+                else if (neutralMoods.Contains(mood)) moodCategories["Neutral"]++;
+                else if (negativeMoods.Contains(mood)) moodCategories["Negative"]++;
+            }
+        }
+
+        MoodCounts = moodCategories;
+
+        MostFrequentMood = filteredJournals
+            .SelectMany(j => new List<string> { j.PrimaryMood }.Concat(
+                !string.IsNullOrEmpty(j.SecondaryMood) ? j.SecondaryMood.Split(',', StringSplitOptions.TrimEntries) : Array.Empty<string>()))
+            .GroupBy(m => m)
+            .OrderByDescending(g => g.Count())
+            .FirstOrDefault()?.Key ?? "-";
     }
 
     private void CalculateTagAnalytics()

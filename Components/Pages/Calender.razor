@@ -7,61 +7,86 @@
 
 <h3>Journal Calendar</h3>
 
-<div class="calendar-nav">
-    <button @onclick="PrevMonth">&lt;</button>
-    <span>@CurrentMonth.ToString("MMMM yyyy")</span>
-    <button @onclick="NextMonth">&gt;</button>
-</div>
+<div class="calendar-container">
 
-<div class="calendar-grid">
-    @foreach (var dayName in DayNames)
-    {
-        <div class="day-name">@dayName</div>
-    }
+    <!-- LEFT: CALENDAR -->
+    <div class="calendar-column">
 
-    @foreach (var day in CalendarDays)
-    {
-        if (day == DateTime.MinValue)
-        {
-            <div class="day empty"></div>
-        }
-        else
-        {
-            bool hasEntry = JournalDates.Contains(day.Date);
-            <button class="day @(hasEntry ? "has-entry" : "")"
-                    @onclick="() => OnDateClick(day.Date)">
-                @day.Day
-            </button>
-        }
-    }
-</div>
-
-@if (SelectedEntry != null)
-{
-    <div class="journal-preview">
-        <h4>@SelectedEntry.Title</h4>
-        <span>@SelectedEntry.Date.ToString("dd MMM yyyy")</span>
-        <p>@SelectedEntry.Description</p>
-        <div class="journal-moods">
-            <span class="mood primary">@SelectedEntry.PrimaryMood</span>
-            <span class="mood secondary">@SelectedEntry.SecondaryMood</span>
+        <div class="calendar-nav">
+            <button @onclick="PrevMonth">&lt;</button>
+            <span>@CurrentMonth.ToString("MMMM yyyy")</span>
+            <button @onclick="NextMonth">&gt;</button>
         </div>
-        <div class="journal-tags">
-            @foreach (var tag in SelectedEntry.Tags)
+
+        <div class="calendar-grid">
+            @foreach (var dayName in DayNames)
             {
-                <span class="tag">@tag</span>
+                <div class="day-name">@dayName</div>
+            }
+
+            @foreach (var day in CalendarDays)
+            {
+                if (day == DateTime.MinValue)
+                {
+                    <div class="day empty"></div>
+                }
+                else
+                {
+                    bool hasEntry = JournalDates.Contains(day.Date);
+                    bool isSelected = SelectedEntry?.Date.Date == day.Date;
+
+                    <button class="day @(hasEntry ? "has-entry" : "") @(isSelected ? "selected" : "")"
+                            @onclick="() => OnDateClick(day.Date)">
+                        @day.Day
+                    </button>
+                }
             }
         </div>
     </div>
-}
+
+    <!-- RIGHT: JOURNAL PREVIEW -->
+    <div class="journal-column">
+        @if (SelectedEntry != null)
+        {
+            <div class="journal-preview">
+                <h4>@SelectedEntry.Title</h4>
+                <span>@SelectedEntry.Date.ToString("dd MMM yyyy")</span>
+
+                <p>@SelectedEntry.Description</p>
+
+                <div class="journal-moods">
+                    <span class="mood primary">@SelectedEntry.PrimaryMood</span>
+                    @if (!string.IsNullOrEmpty(SelectedEntry.SecondaryMood))
+                    {
+                        <span class="mood secondary">@SelectedEntry.SecondaryMood</span>
+                    }
+                </div>
+
+                <div class="journal-tags">
+                    @foreach (var tag in SelectedEntry.Tags)
+                    {
+                        <span class="tag">@tag</span>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="journal-placeholder">
+                <p>Select a date to view the journal entry.</p>
+            </div>
+        }
+    </div>
+
+</div>
 
 @code {
     private DateTime CurrentMonth = DateTime.Today;
-    private List<DateTime> CalendarDays = new List<DateTime>();
-    private HashSet<DateTime> JournalDates = new HashSet<DateTime>();
+    private List<DateTime> CalendarDays = new();
+    private HashSet<DateTime> JournalDates = new();
     private string[] DayNames = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
 
-    private JournalEntry SelectedEntry; // selected journal to display
+    private JournalEntry? SelectedEntry;
 
     protected override async Task OnInitializedAsync()
     {

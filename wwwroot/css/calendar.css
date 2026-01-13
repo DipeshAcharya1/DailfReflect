@@ -1,18 +1,29 @@
-/* --- CALENDAR NAVIGATION --- */
+/* ---------- LAYOUT ---------- */
+.calendar-container {
+    display: flex;
+    gap: 30px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 15px;
+}
+
+.calendar-column,
+.journal-column {
+    flex: 1;
+    min-width: 0; /* prevents overflow collision */
+}
+
+/* ---------- NAV ---------- */
 .calendar-nav {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    width: 100%;
-    max-width: 500px;
-    margin: 0 auto 25px auto;
-    font-weight: bold;
-    font-size: 1.2rem;
-    background: #ffffff;
+    margin-bottom: 20px;
     padding: 12px 20px;
+    background: #ffffff;
     border-radius: 15px;
     box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-    transition: all 0.3s ease;
+    font-weight: bold;
 }
 
 .calendar-nav button {
@@ -22,96 +33,74 @@
     padding: 8px 18px;
     border-radius: 12px;
     cursor: pointer;
-    font-weight: 600;
-    font-size: 1rem;
-    transition: all 0.3s ease;
 }
 
-.calendar-nav button:hover {
-    background: linear-gradient(90deg, #357ab7, #2a5c95);
-    transform: translateY(-2px);
-}
-
-/* --- CALENDAR GRID --- */
+/* ---------- GRID ---------- */
 .calendar-grid {
     display: grid;
-    grid-template-columns: repeat(7, 60px);
+    grid-template-columns: repeat(7, minmax(40px, 1fr));
     gap: 8px;
-    justify-content: center;
-    max-width: 500px;
-    margin: 0 auto;
 }
 
 .day-name {
-    font-weight: 600;
     text-align: center;
+    font-weight: 600;
     color: #555;
-    font-size: 0.95rem;
 }
 
+/* ---------- DAYS ---------- */
 .day {
-    width: 60px;
-    height: 60px;
-    text-align: center;
-    line-height: 60px;
+    aspect-ratio: 1 / 1;
     border-radius: 12px;
     border: 1px solid #ddd;
     background: #f8f8f8;
     cursor: pointer;
-    font-weight: 500;
-    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition: all 0.25s ease;
 }
 
 .day:hover {
     background: #e0f0ff;
-    transform: scale(1.1);
+    transform: scale(1.05);
 }
 
 .day.has-entry {
     background: linear-gradient(135deg, #a0d468, #8cc152);
     color: white;
     font-weight: bold;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
 
 .day.selected {
     border: 2px solid #4a90e2;
     background: #4a90e2;
     color: white;
-    font-weight: bold;
 }
 
-/* Empty placeholder day */
 .day.empty {
     background: transparent;
     border: none;
     cursor: default;
 }
 
-/* --- JOURNAL PREVIEW --- */
-.journal-preview {
-    margin-top: 30px;
-    padding: 25px 30px;
-    border-radius: 20px;
+/* ---------- JOURNAL ---------- */
+.journal-preview,
+.journal-placeholder {
     background: #ffffff;
+    padding: 25px;
+    border-radius: 20px;
     box-shadow: 0 12px 28px rgba(0,0,0,0.15);
-    max-width: 500px;
-    margin-left: auto;
-    margin-right: auto;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.journal-preview:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 36px rgba(0,0,0,0.18);
+.journal-placeholder {
+    text-align: center;
+    color: #888;
 }
 
 .journal-preview h4 {
-    margin-top: 0;
-    font-size: 20px;
     color: #4a90e2;
-    font-weight: 700;
+    margin-top: 0;
 }
 
 .journal-preview span {
@@ -121,72 +110,49 @@
 
 .journal-preview p {
     margin: 12px 0;
-    font-size: 1rem;
-    line-height: 1.5rem;
-    color: #333;
 }
 
-/* --- MOODS --- */
-.journal-moods {
-    margin: 12px 0;
-}
 
-.journal-moods .mood {
+.mood {
     display: inline-block;
-    margin-right: 8px;
-    margin-top: 4px;
     padding: 6px 14px;
     border-radius: 25px;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: white;
-    transition: all 0.2s ease;
-}
-
-.mood.primary {
-    background: linear-gradient(90deg, #4a90e2, #357ab7);
+    margin-right: 8px;
+    background: linear-gradient(90deg,#4a90e2,#357ab7);
 }
 
 .mood.secondary {
-    background: linear-gradient(90deg, #50e3c2, #29b6f6);
+    background: linear-gradient(90deg,#50e3c2,#29b6f6);
 }
 
-/* --- TAGS --- */
-.journal-tags {
-    margin-top: 10px;
-}
 
-.journal-tags .tag {
+
+/* ---------- TAGS ---------- */
+.tag {
     display: inline-block;
-    margin-right: 8px;
-    margin-top: 5px;
+    margin: 5px 6px 0 0;
     padding: 5px 14px;
     background: #f0f0f0;
     border-radius: 25px;
     font-size: 0.8rem;
-    color: #555;
-    transition: all 0.25s ease;
 }
 
-.journal-tags .tag:hover {
-    background: #d8d8d8;
-    transform: scale(1.1);
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 900px) {
+    .calendar-container {
+        flex-direction: column;
+    }
 }
 
-/* --- RESPONSIVE --- */
-@media (max-width: 600px) {
+@media (max-width: 500px) {
     .calendar-grid {
-        grid-template-columns: repeat(7, 45px);
         gap: 5px;
     }
 
-    .day, .journal-preview {
-        width: 100%;
-        max-width: 100%;
-    }
-
-    .calendar-nav {
-        flex-wrap: wrap;
-        gap: 10px;
+    .day {
+        font-size: 0.9rem;
     }
 }

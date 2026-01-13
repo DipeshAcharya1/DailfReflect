@@ -1,182 +1,64 @@
-/* --- General Page Styling --- */
-body {
-    font-family: 'Poppins', sans-serif;
-    background-color: #f2f4f7;
-    color: #333;
-    margin: 0;
-    padding: 20px;
-}
+/* --- General styling --- */
+body { font-family: 'Poppins', sans-serif; background: #f2f4f7; margin:0; color:#333; }
 
-h3 {
-    text-align: center;
-    margin-bottom: 30px;
-    color: #4a90e2;
-    letter-spacing: 1px;
-}
+/* Search box */
+.search-box { width:100%; max-width:700px; margin:0 auto 20px auto; padding:14px 20px; border-radius:30px; border:1px solid #ccc; font-size:1.1rem; box-shadow: inset 0 2px 6px rgba(0,0,0,0.08); outline:none; }
+.search-box:focus { border-color:#4a90e2; box-shadow:0 0 12px rgba(74,144,226,0.3); }
 
-/* --- Search Box --- */
-.search-box {
-    width: 100%;
-    max-width: 700px;
-    margin: 0 auto 30px auto;
-    display: block;
-    padding: 14px 20px;
-    border-radius: 30px;
-    border: 1px solid #ccc;
-    font-size: 1.1rem;
-    outline: none;
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.08);
-    transition: all 0.3s ease;
-}
+/* Filter dropdowns */
+.filters { display:flex; justify-content:center; gap:15px; margin-bottom:20px; flex-wrap:wrap; }
+.filter-dropdown { padding:10px 15px; border-radius:25px; border:1px solid #ccc; font-size:1rem; outline:none; box-shadow: inset 0 2px 6px rgba(0,0,0,0.05); transition:0.3s; }
+.filter-dropdown:focus { border-color:#4a90e2; box-shadow:0 0 8px rgba(74,144,226,0.3); }
 
-.search-box:focus {
-    border-color: #4a90e2;
-    box-shadow: 0 0 12px rgba(74,144,226,0.3);
-}
+/* Reset button */
+.reset-button { padding:10px 20px; border:none; border-radius:25px; background:#888; color:white; font-weight:600; cursor:pointer; transition:0.3s; }
+.reset-button:hover { background:#555; transform:scale(1.05); }
 
-/* --- Journal Cards Container --- */
-.journal-cards {
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    max-width: 900px;
-    margin: 0 auto;
-}
+/* Export PDF */
+.export-button { padding:12px 25px; border:none; border-radius:25px; background:#4a90e2; color:white; font-weight:600; cursor:pointer; transition:0.3s; }
+.export-button:hover { background:#357ab7; transform:scale(1.05); }
 
-/* --- Journal Card --- */
-.journal-card {
-    background: linear-gradient(145deg, #ffffff, #f9f9f9);
-    border-radius: 25px;
-    padding: 25px 30px;
-    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-    transition: all 0.3s ease;
-    display: flex;
-    flex-direction: column;
-}
+/* Journal card */
+.journal-card { background:linear-gradient(145deg,#fff,#f9f9f9); border-radius:25px; padding:25px 30px; box-shadow:0 8px 20px rgba(0,0,0,0.12); display:flex; flex-direction:column; gap:10px; transition:0.3s; }
+.journal-card:hover { transform:translateY(-5px); box-shadow:0 12px 28px rgba(0,0,0,0.18); }
 
-.journal-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 12px 28px rgba(0,0,0,0.18);
-}
+/* Card header */
+.card-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.card-header strong { font-size:1.4rem; color:#222; }
+.card-header .date { font-size:0.95rem; color:#888; }
 
-/* --- Card Header --- */
-.card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-}
+/* Description */
+.description { font-size:1rem; color:#555; line-height:1.6rem; margin-bottom:10px; }
 
-.card-header strong {
-    font-size: 1.4rem;
-    color: #222;
-}
+/* Moods */
+.moods { margin-bottom:12px; }
+.mood { display:inline-block; padding:6px 14px; border-radius:25px; font-size:0.9rem; font-weight:600; color:white; margin-right:8px; background:linear-gradient(90deg,#4a90e2,#357ab7); }
+.mood.secondary { background:linear-gradient(90deg,#50e3c2,#29b6f6); }
 
-.card-header .date {
-    font-size: 0.95rem;
-    color: #888;
-}
+/* Tags */
+.tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.tag { background:#e0e0e0; padding:5px 12px; border-radius:20px; font-size:0.85rem; font-weight:500; color:#555; transition:0.2s; }
+.tag:hover { background:#d0d0d0; transform:scale(1.05); }
 
-/* --- Description --- */
-.description {
-    font-size: 1rem;
-    color: #555;
-    line-height: 1.6rem;
-    margin-bottom: 15px;
-}
+/* Edit/Delete buttons */
+.journal-actions { display:flex; gap:10px; margin-top:10px; }
+.edit-button, .delete-button { padding:8px 18px; border:none; border-radius:25px; font-weight:600; cursor:pointer; transition:0.3s; }
+.edit-button { background:#4a90e2; color:white; }
+.edit-button:hover { background:#357ab7; transform:scale(1.05); }
+.delete-button { background:#e74c3c; color:white; }
+.delete-button:hover { background:#c0392b; transform:scale(1.05); }
 
-/* --- Mood Tags --- */
-.moods {
-    margin-bottom: 12px;
-}
+/* Pagination */
+.pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin-top:30px; }
+.pagination button { padding:10px 20px; border-radius:25px; border:none; background-color:#4a90e2; color:white; font-weight:600; cursor:pointer; transition:0.3s; }
+.pagination button:hover:not(:disabled) { background-color:#357ab7; transform:scale(1.05); }
+.pagination button:disabled { background-color:#ccc; cursor:not-allowed; transform:scale(1); }
+.pagination span { font-weight:600; color:#333; }
 
-.mood {
-    display: inline-block;
-    padding: 6px 14px;
-    border-radius: 25px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: white;
-    margin-right: 8px;
-    background: linear-gradient(90deg, #4a90e2, #357ab7);
-}
+/* Date Range */
+.date-range { max-width:700px; margin:0 auto 20px auto; display:flex; justify-content:center; gap:20px; flex-wrap:wrap; }
+.date-range input[type="date"] { padding:10px 12px; border-radius:25px; border:1px solid #ccc; outline:none; box-shadow:inset 0 2px 6px rgba(0,0,0,0.05); transition:0.3s; }
+.date-range input[type="date"]:focus { border-color:#4a90e2; box-shadow:0 0 8px rgba(74,144,226,0.3); }
 
-.mood.secondary {
-    background: linear-gradient(90deg, #50e3c2, #29b6f6);
-}
-
-/* --- Tag Badges --- */
-.tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 10px;
-}
-
-.tag {
-    background: #e0e0e0;
-    color: #555;
-    padding: 5px 12px;
-    border-radius: 20px;
-    font-size: 0.85rem;
-    font-weight: 500;
-    transition: all 0.2s ease;
-}
-
-.tag:hover {
-    background: #d0d0d0;
-    transform: scale(1.05);
-}
-
-/* --- Pagination --- */
-.pagination {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    margin-top: 30px;
-}
-
-.pagination button {
-    padding: 10px 20px;
-    border-radius: 25px;
-    border: none;
-    background-color: #4a90e2;
-    color: white;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.pagination button:hover:not(:disabled) {
-    background-color: #357ab7;
-    transform: scale(1.05);
-}
-
-.pagination button:disabled {
-    background-color: #ccc;
-    cursor: not-allowed;
-    transform: scale(1);
-}
-
-.pagination span {
-    font-weight: 600;
-    color: #333;
-}
-
-/* --- Responsive --- */
-@media (max-width: 1000px) {
-    .journal-cards {
-        padding: 0 15px;
-    }
-}
-
-@media (max-width: 600px) {
-    .journal-card {
-        padding: 20px;
-    }
-
-    .search-box {
-        max-width: 100%;
-    }
-}
+/* Responsive */
+@media(max-width:600px){.journal-card{padding:20px}.search-box,.date-range input[type="date"],.filter-dropdown,.reset-button,.export-button{width:100%; max-width:300px}}

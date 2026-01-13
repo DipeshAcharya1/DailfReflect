@@ -41,5 +41,7 @@ namespace DailyReflect.Components.Services
             // Delete by Id (primary key)
             return _db.DeleteEntry(id);
         }
+
+        
     }
 }
