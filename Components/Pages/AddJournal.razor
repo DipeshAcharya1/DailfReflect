@@ -11,12 +11,10 @@
 
 <div class="journal-form">
     <!-- Title -->
-    <input placeholder="Title" value="@entry.Title"
-           @oninput="e => entry.Title = e.Value?.ToString() ?? string.Empty" />
+    <input placeholder="Title" value="@entry.Title" @oninput="e => entry.Title = e.Value?.ToString() ?? string.Empty" />
 
     <!-- Description -->
-    <textarea placeholder="Description" 
-              @oninput="e => entry.Description = e.Value?.ToString() ?? string.Empty">
+    <textarea placeholder="Description" @oninput="e => entry.Description = e.Value?.ToString() ?? string.Empty">
         @entry.Description
     </textarea>
 
@@ -35,7 +33,7 @@
         @foreach (var mood in SecondaryMoods)
         {
             <span class="tag-button @(selectedSecondaryMoods.Contains(mood) ? "selected" : "")"
-                  @onclick="() => ToggleSecondaryMood(mood)">
+                @onclick="() => ToggleSecondaryMood(mood)">
                 @mood
             </span>
         }
@@ -46,15 +44,14 @@
     <div class="tags">
         @foreach (var tag in PrebuiltTags)
         {
-            <span class="tag-button @(tagSelections.Contains(tag) ? "selected" : "")"
-                  @onclick="() => ToggleTagButton(tag)">
+            <span class="tag-button @(tagSelections.Contains(tag) ? "selected" : "")" @onclick="() => ToggleTagButton(tag)">
                 @tag
             </span>
         }
     </div>
 
     <input placeholder="Custom tag" value="@CustomTag"
-           @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
+        @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
     <button class="secondary-btn" @onclick="AddCustomTag">Add Tag</button>
 
     <!-- Save -->
@@ -76,13 +73,13 @@
     private HashSet<string> selectedSecondaryMoods = new();
 
     private readonly List<string> PrebuiltTags = new()
-    {
-        "Work","Career","Studies","Family","Friends","Relationships",
-        "Health","Fitness","Personal Growth","Self-care","Hobbies","Travel",
-        "Nature","Finance","Spirituality","Birthday","Holiday","Vacation",
-        "Celebration","Exercise","Reading","Writing","Cooking","Meditation",
-        "Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection"
-    };
+{
+"Work","Career","Studies","Family","Friends","Relationships",
+"Health","Fitness","Personal Growth","Self-care","Hobbies","Travel",
+"Nature","Finance","Spirituality","Birthday","Holiday","Vacation",
+"Celebration","Exercise","Reading","Writing","Cooking","Meditation",
+"Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection"
+};
 
     private HashSet<string> tagSelections = new();
 
@@ -143,7 +140,7 @@
 
         var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
         if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)
-            .TryGetValue("date", out var dateStr))
+        .TryGetValue("date", out var dateStr))
         {
             if (DateTime.TryParse(dateStr, out var date))
             {
@@ -154,9 +151,9 @@
                     primaryMood = entry.PrimaryMood;
                     UpdateSecondaryMoods();
                     selectedSecondaryMoods = new HashSet<string>(
-                        !string.IsNullOrEmpty(entry.SecondaryMood)
-                        ? entry.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
-                        : Array.Empty<string>());
+                    !string.IsNullOrEmpty(entry.SecondaryMood)
+                    ? entry.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
+                    : Array.Empty<string>());
                     foreach (var tag in entry.Tags.Except(selectedSecondaryMoods))
                         tagSelections.Add(tag);
                 }

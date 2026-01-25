@@ -16,6 +16,7 @@ public static class MauiProgram
 
 		builder.Services.AddSingleton<DailyReflect.Components.Data.JournalDatabase>();
 		builder.Services.AddSingleton<DailyReflect.Components.Services.JournalService>();
+		builder.Services.AddSingleton<DailyReflect.Components.Services.ThemeService>();
 
 
 		builder.Services.AddMauiBlazorWebView();

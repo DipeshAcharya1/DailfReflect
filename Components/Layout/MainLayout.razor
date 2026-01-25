@@ -1,12 +1,18 @@
 ﻿@inherits LayoutComponentBase
 
-
 <div class="page">
-    <div class="sidebar">
+    <div class="sidebar @(CurrentTheme)">
         <NavMenu />
+
+        <!-- Theme Toggle Button at bottom -->
+        <div class="theme-section">
+            <button class="theme-toggle" @onclick="ToggleTheme">
+                Switch to @(CurrentTheme == "light" ? "Dark" : "Light") Mode
+            </button>
+        </div>
     </div>
 
-    <main>
+    <main class="@CurrentTheme">
         <div class="top-row px-4">
             <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
         </div>
@@ -16,3 +22,12 @@
         </article>
     </main>
 </div>
+
+@code {
+    private string CurrentTheme = "light";
+
+    private void ToggleTheme()
+    {
+        CurrentTheme = CurrentTheme == "light" ? "dark" : "light";
+    }
+}

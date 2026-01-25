@@ -10,6 +10,9 @@ main {
 
 .sidebar {
     background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* pushes theme button to bottom */
 }
 
 .top-row {
@@ -21,20 +24,66 @@ main {
     align-items: center;
 }
 
-    .top-row ::deep a, .top-row ::deep .btn-link {
-        white-space: nowrap;
-        margin-left: 1.5rem;
-        text-decoration: none;
-    }
+.top-row ::deep a, .top-row ::deep .btn-link {
+    white-space: nowrap;
+    margin-left: 1.5rem;
+    text-decoration: none;
+}
 
-    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
-        text-decoration: underline;
-    }
+.top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
+    text-decoration: underline;
+}
 
-    .top-row ::deep a:first-child {
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
+.top-row ::deep a:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* THEME BUTTON SECTION */
+.theme-section {
+    margin-top: auto; /* stick to bottom */
+    padding: 1rem;
+}
+
+.theme-toggle {
+    width: 100%;
+    padding: 8px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+/* LIGHT THEME */
+.sidebar.light {
+    background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
+    color: white;
+}
+
+.sidebar.light .theme-toggle {
+    background-color: #f0f0f0;
+    color: #053167;
+}
+
+main.light {
+    background-color: #f7f7f7;
+    color: black;
+}
+
+/* DARK THEME */
+.sidebar.dark {
+    background-color: #3a0647;
+    color: white;
+}
+
+.sidebar.dark .theme-toggle {
+    background-color: #222;
+    color: #fff;
+}
+
+main.dark {
+    background-color: #121212;
+    color: #fff;
+}
 
 @media (max-width: 640.98px) {
     .top-row {

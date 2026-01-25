@@ -71,6 +71,14 @@
         ApplyFilters();
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await RenderCharts(); // Ensure charts render after DOM exists
+        }
+    }
+
     private void ApplyFilters()
     {
         filteredJournals = allJournals
@@ -83,7 +91,8 @@
         CalculateMoodAnalytics();
         CalculateTagAnalytics();
         CalculateWordCountTrends();
-        _ = InvokeAsync(RenderCharts);
+
+        _ = InvokeAsync(RenderCharts); // Update charts after filtering
     }
 
     private void CalculateStreaks()
@@ -119,7 +128,6 @@
 
     private void CalculateMoodAnalytics()
     {
-        // Initialize categories
         var moodCategories = new Dictionary<string, int>
         {
             { "Positive", 0 },
