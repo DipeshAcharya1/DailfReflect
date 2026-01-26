@@ -1,25 +1,26 @@
-@page "/"
 @page "/add-journal"
 @using DailyReflect.Components.Models
 @using DailyReflect.Components.Services
 @inject JournalService JournalService
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@using Microsoft.AspNetCore.WebUtilities
 
-<h3>Add / Edit Journal Entry</h3>
+<h3>@(isEditMode ? "Edit Journal Entry" : "Add Journal Entry")</h3>
 
 <link href="css/journal.css" rel="stylesheet" />
 
 <div class="journal-form">
-    <!-- Title -->
-    <input placeholder="Title" value="@entry.Title" @oninput="e => entry.Title = e.Value?.ToString() ?? string.Empty" />
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <p class="info-message">@message</p>
+    }
 
-    <!-- Description -->
-    <textarea placeholder="Description" @oninput="e => entry.Description = e.Value?.ToString() ?? string.Empty">
-        @entry.Description
-    </textarea>
+    <input placeholder="Title" @bind="entry.Title" />
 
-    <!-- Primary Mood -->
-    <select value="@primaryMood" @onchange="PrimaryMoodChanged">
+    <div id="editor-container" class="quill-editor"></div>
+
+    <select @page="primaryMood" @onchange="PrimaryMoodChanged">
         <option value="">Select Primary Mood</option>
         <option>Happy</option>
         <option>Sad</option>
@@ -27,7 +28,6 @@
         <option>Angry</option>
     </select>
 
-    <!-- Secondary Moods (Selectable Tags) -->
     <h4>Secondary Moods (Optional)</h4>
     <div class="tags">
         @foreach (var mood in SecondaryMoods)
@@ -39,63 +39,88 @@
         }
     </div>
 
-    <!-- Tags -->
     <h4>Tags</h4>
     <div class="tags">
         @foreach (var tag in PrebuiltTags)
         {
-            <span class="tag-button @(tagSelections.Contains(tag) ? "selected" : "")" @onclick="() => ToggleTagButton(tag)">
+            <span class="tag-button @(tagSelections.Contains(tag) ? "selected" : "")"
+                  @onclick="() => ToggleTagButton(tag)">
                 @tag
             </span>
         }
     </div>
 
-    <input placeholder="Custom tag" value="@CustomTag"
-           @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
+    <input placeholder="Custom tag" @bind="CustomTag" />
     <button class="secondary-btn" @onclick="AddCustomTag">Add Tag</button>
 
-    <!-- PIN input (optional) -->
     <div class="lock-section">
-        <label for="pinInput">Set a PIN to lock this journal (optional):</label>
-        <input id="pinInput" type="password" maxlength="4" @bind="Pin" placeholder="4-digit PIN" />
-        <small class="hint">Leave empty if you don't want to lock this journal.</small>
+        <label>Set a PIN (optional):</label>
+        <input type="password" maxlength="4" @bind="Pin" />
     </div>
 
-    <!-- Save -->
     <button class="primary-btn" @onclick="SaveEntry">Save</button>
-
-    @if (!string.IsNullOrEmpty(message))
-    {
-        <p>@message</p>
-    }
 </div>
 
 @code {
     private JournalEntry entry = new JournalEntry();
-    private string message;
-    private string CustomTag;
-
+    private bool isEditMode = false;
     private string primaryMood = "";
-    private List<string> SecondaryMoods = new List<string>();
+    private List<string> SecondaryMoods = new();
     private HashSet<string> selectedSecondaryMoods = new();
-
-    private readonly List<string> PrebuiltTags = new()
-    {
-        "Work","Career","Studies","Family","Friends","Relationships",
-        "Health","Fitness","Personal Growth","Self-care","Hobbies","Travel",
-        "Nature","Finance","Spirituality","Birthday","Holiday","Vacation",
-        "Celebration","Exercise","Reading","Writing","Cooking","Meditation",
-        "Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection"
-    };
-
     private HashSet<string> tagSelections = new();
-
-    // Lock properties
+    private readonly List<string> PrebuiltTags = new() { "Work","Career","Studies","Family","Friends","Relationships","Health","Fitness","Personal Growth","Self-care","Hobbies","Travel","Nature","Finance","Spirituality","Birthday","Holiday","Vacation","Celebration","Exercise","Reading","Writing","Cooking","Meditation","Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection" };
+    private string CustomTag;
     private string Pin = string.Empty;
+    private string message;
+    private string DateParam;
+    private bool quillInitialized = false;
+    private IJSObjectReference quillModule;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        if (QueryHelpers.ParseQuery(uri.Query).TryGetValue("date", out var dateValue))
+        {
+            DateParam = dateValue;
+        }
+
+        if (!string.IsNullOrEmpty(DateParam) && DateTime.TryParse(DateParam, out var date))
+        {
+            var existing = await JournalService.GetEntryByDate(date);
+            if (existing != null)
+            {
+                entry = existing;
+                isEditMode = true;
+                primaryMood = entry.PrimaryMood;
+                selectedSecondaryMoods = string.IsNullOrEmpty(entry.SecondaryMood) ? new HashSet<string>() : entry.SecondaryMood.Split(", ").ToHashSet();
+                tagSelections = (entry.Tags ?? new List<string>()).ToHashSet();
+                UpdateSecondaryMoods();
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+{
+    if (!quillInitialized)
+    {
+        var dotNetRef = DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync(
+            "QuillInterop.initQuill",
+            "editor-container",
+            dotNetRef,
+            entry.Description ?? ""
+        );
+        quillInitialized = true;
+    }
+}
+
+
+    [JSInvokable]
+    public void UpdateDescription(string htmlContent) => entry.Description = htmlContent;
 
     private void PrimaryMoodChanged(ChangeEventArgs e)
     {
-        primaryMood = e.Value?.ToString() ?? string.Empty;
+        primaryMood = e.Value?.ToString() ?? "";
         entry.PrimaryMood = primaryMood;
         UpdateSecondaryMoods();
         selectedSecondaryMoods.Clear();
@@ -115,18 +140,12 @@
 
     private void ToggleSecondaryMood(string mood)
     {
-        if (selectedSecondaryMoods.Contains(mood))
-            selectedSecondaryMoods.Remove(mood);
-        else
-            selectedSecondaryMoods.Add(mood);
+        if (!selectedSecondaryMoods.Add(mood)) selectedSecondaryMoods.Remove(mood);
     }
 
     private void ToggleTagButton(string tag)
     {
-        if (tagSelections.Contains(tag))
-            tagSelections.Remove(tag);
-        else
-            tagSelections.Add(tag);
+        if (!tagSelections.Add(tag)) tagSelections.Remove(tag);
     }
 
     private void AddCustomTag()
@@ -134,93 +153,72 @@
         if (!string.IsNullOrWhiteSpace(CustomTag))
         {
             tagSelections.Add(CustomTag.Trim());
-            CustomTag = string.Empty;
+            CustomTag = "";
         }
     }
 
     private void SyncTags()
     {
         entry.Tags = tagSelections.Concat(selectedSecondaryMoods).ToList();
-    }
-
-    protected override async Task OnInitializedAsync()
-    {
-        tagSelections.Clear();
-        selectedSecondaryMoods.Clear();
-
-        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
-        if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)
-            .TryGetValue("date", out var dateStr))
-        {
-            if (DateTime.TryParse(dateStr, out var date))
-            {
-                var existing = await JournalService.GetEntryByDate(date);
-                if (existing != null)
-                {
-                    entry = existing;
-                    primaryMood = entry.PrimaryMood;
-                    UpdateSecondaryMoods();
-                    selectedSecondaryMoods = new HashSet<string>(
-                        !string.IsNullOrEmpty(entry.SecondaryMood)
-                        ? entry.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
-                        : Array.Empty<string>());
-                    foreach (var tag in entry.Tags.Except(selectedSecondaryMoods))
-                        tagSelections.Add(tag);
-
-                    // Load lock info
-                    Pin = entry.Pin ?? string.Empty;
-                }
-            }
-        }
+        entry.SecondaryMood = string.Join(", ", selectedSecondaryMoods);
     }
 
     private async Task SaveEntry()
     {
+        message = "";
+
         if (string.IsNullOrWhiteSpace(entry.Title))
         {
-            message = "Title is required";
+            message = "Title is required!";
             return;
         }
 
-        entry.Date = DateTime.Today;
-        entry.SecondaryMood = string.Join(", ", selectedSecondaryMoods);
-        SyncTags();
+        // Only set Date if adding new entry
+        if (!isEditMode)
+            entry.Date = DateTime.Today;
 
-        // Save lock info
         entry.IsLocked = !string.IsNullOrEmpty(Pin);
         entry.Pin = entry.IsLocked ? Pin : null;
 
+        SyncTags();
+
         try
         {
-            var existing = await JournalService.GetEntryByDate(entry.Date);
-
-            if (existing == null)
-            {
-                await JournalService.CreateEntry(entry);
-                message = "Journal saved successfully!";
-            }
-            else if (existing.Id == entry.Id)
+            if (isEditMode)
             {
                 await JournalService.UpdateEntry(entry);
                 message = "Journal updated successfully!";
             }
             else
             {
-                message = "A journal already exists for today.";
-                return;
+                var existing = await JournalService.GetEntryByDate(entry.Date);
+                if (existing != null)
+                {
+                    message = "You can only create one journal entry per day!";
+                    return;
+                }
+
+                await JournalService.CreateEntry(entry);
+                message = "Journal saved successfully!";
             }
 
-            // Reset form
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
+
+        // Reset form only for new entries
+        if (!isEditMode)
+        {
             entry = new JournalEntry();
             primaryMood = "";
             selectedSecondaryMoods.Clear();
             tagSelections.Clear();
             CustomTag = "";
             Pin = "";
-        }
-        catch (Exception ex)
-        {
-            message = ex.Message;
+            await JS.InvokeVoidAsync("QuillInterop.setContent", "editor-container", "");
         }
     }
 }

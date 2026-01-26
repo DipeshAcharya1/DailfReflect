@@ -141,3 +141,24 @@ body {
     background-color: #fff;
     background-size: 16px;
 }
+#quillEditor {
+    height: 200px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    padding: 5px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    color: #000;  /* black text */
+}
+
+.ql-editor {
+    min-height: 180px;
+    padding-top: 5px; /* align text to top */
+    padding-left: 10px;
+    color: #000;
+    line-height: 1.4;
+}
+
+.ql-container {
+    border: none; /* remove extra border */
+}

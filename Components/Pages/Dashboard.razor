@@ -2,6 +2,7 @@
 @using DailyReflect.Components.Models
 @using DailyReflect.Components.Services
 @inject JournalService JournalService
+@inject AnalyticsService AnalyticsService
 
 <link href="css/dashboard.css" rel="stylesheet" />
 
@@ -16,33 +17,32 @@
 <div class="dashboard-stats">
     <div class="stat-card mood-card">
         <h4>Most Frequent Mood</h4>
-        <p>@MostFrequentMood</p>
+        <p>@AnalyticsService.MostFrequentMood</p>
     </div>
     <div class="stat-card streak-card">
         <h4>Current Streak</h4>
-        <p>@CurrentStreak days</p>
+        <p>@AnalyticsService.CurrentStreak days</p>
     </div>
     <div class="stat-card streak-card">
         <h4>Longest Streak</h4>
-        <p>@LongestStreak days</p>
+        <p>@AnalyticsService.LongestStreak days</p>
     </div>
     <div class="stat-card missed-card">
         <h4>Missed Days</h4>
-        <p>@MissedDays.Count</p>
+        <p>@AnalyticsService.MissedDays.Count</p>
     </div>
 </div>
 
 <div class="dashboard-charts">
     <div class="chart-card">
         <h4>Mood Distribution</h4>
-        @* Pie chart using SVG *@
         <svg viewBox="0 0 200 200" width="200" height="200">
-            @if (MoodCounts.Values.Sum() > 0)
+            @if (AnalyticsService.MoodCounts.Values.Sum() > 0)
             {
-                double total = MoodCounts.Values.Sum();
+                double total = AnalyticsService.MoodCounts.Values.Sum();
                 double startAngle = 0;
 
-                foreach (var kvp in MoodCounts)
+                foreach (var kvp in AnalyticsService.MoodCounts)
                 {
                     double sliceAngle = 360.0 * kvp.Value / total;
                     double midAngle = startAngle + sliceAngle / 2;
@@ -56,15 +56,11 @@
                         "Negative" => "#f44336",
                         _ => "#ccc"
                     };
-
                     string path = GetPiePath(startAngle, sliceAngle);
-
                     <path d="@path" fill="@color" stroke="white" stroke-width="1" />
-
                     @(
                         new MarkupString($"<text x='{x:0.##}' y='{y:0.##}' font-size='10' text-anchor='middle' dominant-baseline='middle'>{kvp.Key}</text>")
                     )
-
                     startAngle += sliceAngle;
                 }
             }
@@ -73,20 +69,18 @@
 
     <div class="chart-card">
         <h4>Most Used Tags</h4>
-        @* Bar chart using SVG *@
         <svg viewBox="0 0 300 150" width="300" height="150">
-            @if (TagCounts.Any())
+            @if (AnalyticsService.TagCounts.Any())
             {
                 int i = 0;
                 double barWidth = 20;
                 double spacing = 10;
-                double maxHeight = TagCounts.Values.Max();
-                foreach (var kvp in TagCounts)
+                double maxHeight = AnalyticsService.TagCounts.Values.Max();
+                foreach (var kvp in AnalyticsService.TagCounts)
                 {
                     double height = kvp.Value * 100.0 / maxHeight;
                     double x = i * (barWidth + spacing);
                     double y = 120 - height;
-
                     <rect x="@x" y="@y" width="@barWidth" height="@height" fill="#2196f3" />
                     @(
                         new MarkupString($"<text x='{x + barWidth/2:0.##}' y='135' font-size='10' text-anchor='middle'>{kvp.Key}</text>")
@@ -99,28 +93,26 @@
 
     <div class="chart-card">
         <h4>Word Count Trends</h4>
-        @* Line chart using SVG *@
         <svg viewBox="0 0 300 150" width="300" height="150">
-            @if (WordCounts.Any())
+            @if (AnalyticsService.WordCounts.Any())
             {
-                int count = WordCounts.Count;
-                double maxY = WordCounts.Max();
+                int count = AnalyticsService.WordCounts.Count;
+                double maxY = AnalyticsService.WordCounts.Max();
                 double prevX = 0;
-                double prevY = 120 - (WordCounts[0] * 100.0 / maxY);
+                double prevY = 120 - (AnalyticsService.WordCounts[0] * 100.0 / maxY);
 
                 for (int i = 0; i < count; i++)
                 {
                     double x = i * (280.0 / (count - 1));
-                    double y = 120 - (WordCounts[i] * 100.0 / maxY);
+                    double y = 120 - (AnalyticsService.WordCounts[i] * 100.0 / maxY);
                     if (i > 0)
                     {
                         <line x1="@prevX" y1="@prevY" x2="@x" y2="@y" stroke="#ff9800" stroke-width="2" />
                     }
                     prevX = x;
                     prevY = y;
-
                     @(
-                        new MarkupString($"<text x='{x:0.##}' y='135' font-size='10' text-anchor='middle'>{EntryDates[i]}</text>")
+                        new MarkupString($"<text x='{x:0.##}' y='135' font-size='10' text-anchor='middle'>{AnalyticsService.EntryDates[i]}</text>")
                     )
                 }
             }
@@ -129,127 +121,21 @@
 </div>
 
 @code {
-    private List<JournalEntry> allJournals = new();
-    private List<JournalEntry> filteredJournals = new();
     private DateTime? StartDate;
     private DateTime? EndDate;
 
-    private int CurrentStreak;
-    private int LongestStreak;
-    private List<DateTime> MissedDays = new();
-
-    private Dictionary<string, int> MoodCounts = new();
-    private string MostFrequentMood;
-
-    private Dictionary<string, int> TagCounts = new();
-    private List<int> WordCounts = new();
-    private List<string> EntryDates = new();
-
     protected override async Task OnInitializedAsync()
     {
-        allJournals = await JournalService.GetAllEntries();
-        ApplyFilters();
+        var allJournals = await JournalService.GetAllEntries();
+        AnalyticsService.CalculateAnalytics(allJournals, StartDate, EndDate);
     }
 
-    private void ApplyFilters()
+    private async Task ApplyFilters()
     {
-        filteredJournals = allJournals
-            .Where(j => (!StartDate.HasValue || j.Date >= StartDate.Value)
-                     && (!EndDate.HasValue || j.Date <= EndDate.Value))
-            .OrderBy(j => j.Date)
-            .ToList();
-
-        CalculateStreaks();
-        CalculateMoodAnalytics();
-        CalculateTagAnalytics();
-        CalculateWordCountTrends();
+        var allJournals = await JournalService.GetAllEntries();
+        AnalyticsService.CalculateAnalytics(allJournals, StartDate, EndDate);
     }
 
-    private void CalculateStreaks()
-    {
-        if (!filteredJournals.Any()) return;
-
-        filteredJournals = filteredJournals.OrderBy(j => j.Date).ToList();
-        CurrentStreak = 0;
-        LongestStreak = 0;
-        MissedDays.Clear();
-        DateTime today = DateTime.Today;
-        int streak = 1;
-
-        for (int i = 0; i < filteredJournals.Count; i++)
-        {
-            if (i > 0)
-            {
-                int diff = (filteredJournals[i].Date - filteredJournals[i - 1].Date).Days;
-                if (diff == 1) streak++;
-                else if (diff > 1)
-                {
-                    MissedDays.AddRange(Enumerable.Range(1, diff - 1)
-                        .Select(d => filteredJournals[i - 1].Date.AddDays(d)));
-                    streak = 1;
-                }
-            }
-            if (streak > LongestStreak) LongestStreak = streak;
-        }
-
-        var lastEntry = filteredJournals.Last().Date;
-        CurrentStreak = (today - lastEntry).Days <= 1 ? streak : 0;
-    }
-
-    private void CalculateMoodAnalytics()
-    {
-        var moodCategories = new Dictionary<string, int>
-        {
-            { "Positive", 0 },
-            { "Neutral", 0 },
-            { "Negative", 0 }
-        };
-
-        var positiveMoods = new[] { "Happy", "Excited", "Relaxed", "Grateful", "Confident" };
-        var neutralMoods = new[] { "Calm", "Thoughtful", "Curious", "Nostalgic", "Bored" };
-        var negativeMoods = new[] { "Sad", "Angry", "Stressed", "Lonely", "Anxious" };
-
-        foreach (var entry in filteredJournals)
-        {
-            var moods = new List<string> { entry.PrimaryMood };
-            if (!string.IsNullOrWhiteSpace(entry.SecondaryMood))
-                moods.AddRange(entry.SecondaryMood.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-
-            foreach (var mood in moods)
-            {
-                if (positiveMoods.Contains(mood)) moodCategories["Positive"]++;
-                else if (neutralMoods.Contains(mood)) moodCategories["Neutral"]++;
-                else if (negativeMoods.Contains(mood)) moodCategories["Negative"]++;
-            }
-        }
-
-        MoodCounts = moodCategories;
-
-        MostFrequentMood = filteredJournals
-            .SelectMany(j => new List<string> { j.PrimaryMood }.Concat(
-                !string.IsNullOrEmpty(j.SecondaryMood)
-                ? j.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
-                : Array.Empty<string>()))
-            .GroupBy(m => m)
-            .OrderByDescending(g => g.Count())
-            .FirstOrDefault()?.Key ?? "-";
-    }
-
-    private void CalculateTagAnalytics()
-    {
-        TagCounts = filteredJournals
-            .SelectMany(j => j.Tags)
-            .GroupBy(t => t)
-            .ToDictionary(g => g.Key, g => g.Count());
-    }
-
-    private void CalculateWordCountTrends()
-    {
-        WordCounts = filteredJournals.Select(j => string.IsNullOrEmpty(j.Description) ? 0 : j.Description.Split(' ').Length).ToList();
-        EntryDates = filteredJournals.Select(j => j.Date.ToString("dd MMM")).ToList();
-    }
-
-    // Helper to generate pie path
     private string GetPiePath(double startAngle, double sliceAngle)
     {
         double radius = 100;

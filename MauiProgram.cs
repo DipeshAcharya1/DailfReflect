@@ -16,6 +16,8 @@ public static class MauiProgram
 
 		builder.Services.AddSingleton<DailyReflect.Components.Data.JournalDatabase>();
 		builder.Services.AddSingleton<DailyReflect.Components.Services.JournalService>();
+		builder.Services.AddSingleton<DailyReflect.Components.Services.ExportService>();
+		builder.Services.AddSingleton<DailyReflect.Components.Services.AnalyticsService>();
 		builder.Services.AddSingleton<DailyReflect.Components.Services.ThemeService>();
 
 

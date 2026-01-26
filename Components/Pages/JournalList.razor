@@ -1,10 +1,8 @@
 @page "/journals"
 @using DailyReflect.Components.Models
 @using DailyReflect.Components.Services
-@using PdfSharpCore.Drawing
-@using PdfSharpCore.Pdf
-@using System.IO
 @inject JournalService JournalService
+@inject ExportService ExportService
 @inject NavigationManager NavigationManager
 
 <link href="css/journalList.css" rel="stylesheet" />
@@ -73,8 +71,8 @@
 
             @if (!entry.IsLocked || unlockedJournalIds.Contains(entry.Id))
             {
-                <!-- Show full content if unlocked -->
-                <p class="description">@entry.Description</p>
+                <!-- Render rich text HTML -->
+                <p class="description">@((MarkupString)entry.Description)</p>
 
                 <div class="moods">
                     <span class="mood primary">@entry.PrimaryMood</span>
@@ -93,7 +91,6 @@
             }
             else
             {
-                <!-- Locked message -->
                 <p class="locked-message">This journal is locked. Enter PIN to unlock.</p>
             }
 
@@ -148,16 +145,12 @@
     private DateTime startDate = DateTime.Today.AddDays(-30);
     private DateTime endDate = DateTime.Today;
 
-    // Track unlocked journals
     private HashSet<int> unlockedJournalIds = new();
 
-    // PIN prompt
     private bool PinPromptVisible = false;
     private string EnteredPin = "";
     private string PinMessage = "";
     private JournalEntry SelectedLockedJournal;
-
-    // Track what action PIN is for (view/edit or delete)
     private Func<Task> UnlockAction;
 
     protected override async Task OnInitializedAsync()
@@ -178,7 +171,6 @@
         .OrderByDescending(e => e.Date);
 
     private int _totalPages => (int)Math.Ceiling((double)FilteredEntries.Count() / _pageSize);
-
     private IEnumerable<JournalEntry> PagedEntries => FilteredEntries
         .Skip((_currentPage - 1) * _pageSize)
         .Take(_pageSize);
@@ -195,10 +187,8 @@
         endDate = DateTime.Today;
     }
 
-    private void EditJournal(JournalEntry entry)
-    {
+    private void EditJournal(JournalEntry entry) =>
         NavigationManager.NavigateTo($"/add-journal?date={entry.Date:yyyy-MM-dd}");
-    }
 
     private void PromptUnlock(JournalEntry entry)
     {
@@ -287,39 +277,10 @@
         string fileName = $"Journals_{DateTime.Now:yyyyMMddHHmmss}.pdf";
         string filePath = Path.Combine(FileSystem.Current.AppDataDirectory, fileName);
 
-        var pdf = new PdfDocument();
+        // Use ExportService now
+        string savedPath = await ExportService.ExportJournalsToPDF(entriesToExport, filePath);
 
-        foreach (var entry in entriesToExport)
-        {
-            var page = pdf.AddPage();
-            var gfx = XGraphics.FromPdfPage(page);
-            var font = new XFont("Arial", 12);
-            int yPoint = 40;
-
-            gfx.DrawString(entry.Title, new XFont("Arial", 16, XFontStyle.Bold), XBrushes.Black,
-                new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
-            yPoint += 30;
-
-            gfx.DrawString(entry.Date.ToString("dd MMM yyyy"), font, XBrushes.Gray,
-                new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
-            yPoint += 25;
-
-            gfx.DrawString(entry.Description, font, XBrushes.Black,
-                new XRect(40, yPoint, page.Width - 80, page.Height - yPoint), XStringFormats.TopLeft);
-            yPoint += 20;
-
-            gfx.DrawString("Moods: " + entry.PrimaryMood +
-                (string.IsNullOrEmpty(entry.SecondaryMood) ? "" : ", " + entry.SecondaryMood),
-                font, XBrushes.Blue, new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
-            yPoint += 20;
-
-            if (entry.Tags?.Any() == true)
-                gfx.DrawString("Tags: " + string.Join(", ", entry.Tags), font, XBrushes.Green,
-                    new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
-        }
-
-        pdf.Save(filePath);
-
-        await Application.Current.MainPage.DisplayAlert("PDF Saved", $"PDF saved to:\n{filePath}", "OK");
+        if (!string.IsNullOrEmpty(savedPath))
+            await Application.Current.MainPage.DisplayAlert("PDF Saved", $"PDF saved to:\n{savedPath}", "OK");
     }
 }

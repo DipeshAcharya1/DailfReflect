@@ -1,0 +1,75 @@
+h1 {
+    font-size: 2.5rem;
+    text-align: center;
+    margin-top: 40px;
+    color: #333;
+}
+
+p {
+    text-align: center;
+    font-size: 1.2rem;
+    color: #555;
+    margin-bottom: 40px;
+}
+
+/* Button container */
+.home-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+/* Primary button styling */
+.primary-btn {
+    background-color: #4caf50;
+    color: white;
+    padding: 15px 25px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    width: 250px;
+    transition: background-color 0.3s ease;
+}
+
+.primary-btn:hover {
+    background-color: #45a049;
+}
+
+/* Secondary button styling */
+.secondary-btn {
+    background-color: #2196f3;
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    width: 250px;
+    transition: background-color 0.3s ease;
+}
+
+.secondary-btn:hover {
+    background-color: #1e88e5;
+}
+
+/* Responsive design */
+@media (max-width: 600px) {
+    .home-buttons {
+        gap: 15px;
+    }
+
+    .primary-btn, .secondary-btn {
+        width: 200px;
+        padding: 12px 20px;
+    }
+
+    h1 {
+        font-size: 2rem;
+    }
+
+    p {
+        font-size: 1rem;
+    }
+}

@@ -1,0 +1,29 @@
+@page "/"
+@inject NavigationManager NavigationManager
+
+<link href="css/home.css" rel="stylesheet" />
+
+<h1>Welcome to Daily Reflect</h1>
+<p>Track your mood, journal your thoughts, and gain insights into your daily life.</p>
+
+<div class="home-buttons">
+    <button class="primary-btn" @onclick="GoToAddJournal">
+        Add Today's Journal
+    </button>
+    <button class="secondary-btn" @onclick="GoToCalendar">
+        View Calendar
+    </button>
+    <button class="secondary-btn" @onclick="GoToJournals">
+        View All Journals
+    </button>
+    <button class="secondary-btn" @onclick="GoToDashboard">
+        Analytics Dashboard
+    </button>
+</div>
+
+@code {
+    private void GoToAddJournal() => NavigationManager.NavigateTo("/add-journal");
+    private void GoToCalendar() => NavigationManager.NavigateTo("/calendar");
+    private void GoToJournals() => NavigationManager.NavigateTo("/journals");
+    private void GoToDashboard() => NavigationManager.NavigateTo("/dashboard");
+}
