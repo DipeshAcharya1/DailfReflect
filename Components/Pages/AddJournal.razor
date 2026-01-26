@@ -33,7 +33,7 @@
         @foreach (var mood in SecondaryMoods)
         {
             <span class="tag-button @(selectedSecondaryMoods.Contains(mood) ? "selected" : "")"
-                @onclick="() => ToggleSecondaryMood(mood)">
+                  @onclick="() => ToggleSecondaryMood(mood)">
                 @mood
             </span>
         }
@@ -51,8 +51,15 @@
     </div>
 
     <input placeholder="Custom tag" value="@CustomTag"
-        @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
+           @oninput="e => CustomTag = e.Value?.ToString() ?? string.Empty" />
     <button class="secondary-btn" @onclick="AddCustomTag">Add Tag</button>
+
+    <!-- PIN input (optional) -->
+    <div class="lock-section">
+        <label for="pinInput">Set a PIN to lock this journal (optional):</label>
+        <input id="pinInput" type="password" maxlength="4" @bind="Pin" placeholder="4-digit PIN" />
+        <small class="hint">Leave empty if you don't want to lock this journal.</small>
+    </div>
 
     <!-- Save -->
     <button class="primary-btn" @onclick="SaveEntry">Save</button>
@@ -73,15 +80,18 @@
     private HashSet<string> selectedSecondaryMoods = new();
 
     private readonly List<string> PrebuiltTags = new()
-{
-"Work","Career","Studies","Family","Friends","Relationships",
-"Health","Fitness","Personal Growth","Self-care","Hobbies","Travel",
-"Nature","Finance","Spirituality","Birthday","Holiday","Vacation",
-"Celebration","Exercise","Reading","Writing","Cooking","Meditation",
-"Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection"
-};
+    {
+        "Work","Career","Studies","Family","Friends","Relationships",
+        "Health","Fitness","Personal Growth","Self-care","Hobbies","Travel",
+        "Nature","Finance","Spirituality","Birthday","Holiday","Vacation",
+        "Celebration","Exercise","Reading","Writing","Cooking","Meditation",
+        "Yoga","Music","Shopping","Parenting","Projects","Planning","Reflection"
+    };
 
     private HashSet<string> tagSelections = new();
+
+    // Lock properties
+    private string Pin = string.Empty;
 
     private void PrimaryMoodChanged(ChangeEventArgs e)
     {
@@ -140,7 +150,7 @@
 
         var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
         if (Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)
-        .TryGetValue("date", out var dateStr))
+            .TryGetValue("date", out var dateStr))
         {
             if (DateTime.TryParse(dateStr, out var date))
             {
@@ -151,11 +161,14 @@
                     primaryMood = entry.PrimaryMood;
                     UpdateSecondaryMoods();
                     selectedSecondaryMoods = new HashSet<string>(
-                    !string.IsNullOrEmpty(entry.SecondaryMood)
-                    ? entry.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
-                    : Array.Empty<string>());
+                        !string.IsNullOrEmpty(entry.SecondaryMood)
+                        ? entry.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
+                        : Array.Empty<string>());
                     foreach (var tag in entry.Tags.Except(selectedSecondaryMoods))
                         tagSelections.Add(tag);
+
+                    // Load lock info
+                    Pin = entry.Pin ?? string.Empty;
                 }
             }
         }
@@ -172,6 +185,10 @@
         entry.Date = DateTime.Today;
         entry.SecondaryMood = string.Join(", ", selectedSecondaryMoods);
         SyncTags();
+
+        // Save lock info
+        entry.IsLocked = !string.IsNullOrEmpty(Pin);
+        entry.Pin = entry.IsLocked ? Pin : null;
 
         try
         {
@@ -193,12 +210,13 @@
                 return;
             }
 
-            // Reset for new entry
+            // Reset form
             entry = new JournalEntry();
             primaryMood = "";
             selectedSecondaryMoods.Clear();
             tagSelections.Clear();
             CustomTag = "";
+            Pin = "";
         }
         catch (Exception ex)
         {

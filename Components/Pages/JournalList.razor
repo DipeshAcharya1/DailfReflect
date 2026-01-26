@@ -5,19 +5,7 @@
 @using PdfSharpCore.Pdf
 @using System.IO
 @inject JournalService JournalService
-@inject IJSRuntime JS
 @inject NavigationManager NavigationManager
-
-<script>
-    window.downloadFileFromBytes = (filename, bytesBase64) => {
-        const link = document.createElement('a');
-        link.download = filename;
-        link.href = "data:application/pdf;base64," + bytesBase64;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    };
-</script>
 
 <link href="css/journalList.css" rel="stylesheet" />
 
@@ -73,32 +61,52 @@
 <div class="journal-cards">
     @foreach (var entry in PagedEntries)
     {
-        <div class="journal-card">
+        <div class="journal-card @(entry.IsLocked && !unlockedJournalIds.Contains(entry.Id) ? "locked-card" : "")">
             <div class="card-header">
                 <strong>@entry.Title</strong>
                 <span class="date">@entry.Date.ToString("dd MMM yyyy")</span>
-            </div>
-
-            <p class="description">@entry.Description</p>
-
-            <div class="moods">
-                <span class="mood primary">@entry.PrimaryMood</span>
-                @if (!string.IsNullOrEmpty(entry.SecondaryMood))
+                @if (entry.IsLocked)
                 {
-                    <span class="mood secondary">@entry.SecondaryMood</span>
+                    <span class="lock-icon" title="Locked">🔒</span>
                 }
             </div>
 
-            <div class="tags">
-                @foreach (var tag in entry.Tags ?? new List<string>())
-                {
-                    <span class="tag">@tag</span>
-                }
-            </div>
+            @if (!entry.IsLocked || unlockedJournalIds.Contains(entry.Id))
+            {
+                <!-- Show full content if unlocked -->
+                <p class="description">@entry.Description</p>
+
+                <div class="moods">
+                    <span class="mood primary">@entry.PrimaryMood</span>
+                    @if (!string.IsNullOrEmpty(entry.SecondaryMood))
+                    {
+                        <span class="mood secondary">@entry.SecondaryMood</span>
+                    }
+                </div>
+
+                <div class="tags">
+                    @foreach (var tag in entry.Tags ?? new List<string>())
+                    {
+                        <span class="tag">@tag</span>
+                    }
+                </div>
+            }
+            else
+            {
+                <!-- Locked message -->
+                <p class="locked-message">This journal is locked. Enter PIN to unlock.</p>
+            }
 
             <div class="journal-actions">
-                <button class="edit-button" @onclick="() => EditJournal(entry)">Edit</button>
-                <button class="delete-button" @onclick="() => DeleteJournal(entry.Id)">Delete</button>
+                @if (entry.IsLocked && !unlockedJournalIds.Contains(entry.Id))
+                {
+                    <button class="unlock-button" @onclick="() => PromptUnlock(entry)">Unlock</button>
+                }
+                else
+                {
+                    <button class="edit-button" @onclick="() => EditJournal(entry)">Edit</button>
+                    <button class="delete-button" @onclick="() => TryDeleteJournal(entry)">Delete</button>
+                }
             </div>
         </div>
     }
@@ -111,6 +119,25 @@
     <button @onclick="NextPage" disabled="@(_currentPage == _totalPages)">Next</button>
 </div>
 
+<!-- PIN Prompt Modal -->
+@if (PinPromptVisible)
+{
+    <div class="pin-modal">
+        <div class="pin-modal-content">
+            <h4>Enter PIN to proceed</h4>
+            <input type="password" maxlength="4" @bind="EnteredPin" />
+            <div class="modal-buttons">
+                <button @onclick="UnlockJournal">Unlock</button>
+                <button @onclick="CancelPinPrompt">Cancel</button>
+            </div>
+            @if (!string.IsNullOrEmpty(PinMessage))
+            {
+                <p style="color:red">@PinMessage</p>
+            }
+        </div>
+    </div>
+}
+
 @code {
     private List<JournalEntry> allEntries = new();
     private string searchTerm = "";
@@ -120,6 +147,18 @@
     private int _pageSize = 5;
     private DateTime startDate = DateTime.Today.AddDays(-30);
     private DateTime endDate = DateTime.Today;
+
+    // Track unlocked journals
+    private HashSet<int> unlockedJournalIds = new();
+
+    // PIN prompt
+    private bool PinPromptVisible = false;
+    private string EnteredPin = "";
+    private string PinMessage = "";
+    private JournalEntry SelectedLockedJournal;
+
+    // Track what action PIN is for (view/edit or delete)
+    private Func<Task> UnlockAction;
 
     protected override async Task OnInitializedAsync()
     {
@@ -161,7 +200,79 @@
         NavigationManager.NavigateTo($"/add-journal?date={entry.Date:yyyy-MM-dd}");
     }
 
-    private async Task DeleteJournal(int id)
+    private void PromptUnlock(JournalEntry entry)
+    {
+        SelectedLockedJournal = entry;
+        PinPromptVisible = true;
+        EnteredPin = "";
+        PinMessage = "";
+        UnlockAction = UnlockForViewOrEdit;
+    }
+
+    private void TryDeleteJournal(JournalEntry entry)
+    {
+        if (entry.IsLocked && !unlockedJournalIds.Contains(entry.Id))
+        {
+            SelectedLockedJournal = entry;
+            PinPromptVisible = true;
+            EnteredPin = "";
+            PinMessage = "";
+            UnlockAction = UnlockForDelete;
+        }
+        else
+        {
+            _ = DeleteJournalConfirmed(entry.Id);
+        }
+    }
+
+    private async Task UnlockForDelete()
+    {
+        if (EnteredPin == SelectedLockedJournal.Pin)
+        {
+            PinPromptVisible = false;
+            unlockedJournalIds.Add(SelectedLockedJournal.Id);
+            await DeleteJournalConfirmed(SelectedLockedJournal.Id);
+            SelectedLockedJournal = null;
+            EnteredPin = "";
+            PinMessage = "";
+        }
+        else
+        {
+            PinMessage = "Incorrect PIN. Try again.";
+        }
+    }
+
+    private Task UnlockForViewOrEdit()
+    {
+        if (EnteredPin == SelectedLockedJournal.Pin)
+        {
+            PinPromptVisible = false;
+            unlockedJournalIds.Add(SelectedLockedJournal.Id);
+            SelectedLockedJournal = null;
+            EnteredPin = "";
+            PinMessage = "";
+        }
+        else
+        {
+            PinMessage = "Incorrect PIN. Try again.";
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task UnlockJournal()
+    {
+        if (UnlockAction != null)
+            await UnlockAction.Invoke();
+    }
+
+    private void CancelPinPrompt()
+    {
+        PinPromptVisible = false;
+        EnteredPin = "";
+        SelectedLockedJournal = null;
+    }
+
+    private async Task DeleteJournalConfirmed(int id)
     {
         await JournalService.DeleteEntry(id);
         allEntries = await JournalService.GetAllEntries();
@@ -170,14 +281,12 @@
 
     private async Task ExportToPDF()
     {
-        var entriesToExport = allEntries
-            .Where(e => e.Date.Date >= startDate.Date && e.Date.Date <= endDate.Date)
-            .OrderBy(e => e.Date)
-            .ToList();
-
+        var entriesToExport = FilteredEntries.ToList();
         if (!entriesToExport.Any()) return;
 
-        using var ms = new MemoryStream();
+        string fileName = $"Journals_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+        string filePath = Path.Combine(FileSystem.Current.AppDataDirectory, fileName);
+
         var pdf = new PdfDocument();
 
         foreach (var entry in entriesToExport)
@@ -209,8 +318,8 @@
                     new XRect(40, yPoint, page.Width - 80, page.Height), XStringFormats.TopLeft);
         }
 
-        pdf.Save(ms, false);
-        string base64 = Convert.ToBase64String(ms.ToArray());
-        await JS.InvokeVoidAsync("downloadFileFromBytes", "Journals.pdf", base64);
+        pdf.Save(filePath);
+
+        await Application.Current.MainPage.DisplayAlert("PDF Saved", $"PDF saved to:\n{filePath}", "OK");
     }
 }

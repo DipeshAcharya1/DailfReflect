@@ -2,7 +2,6 @@
 @using DailyReflect.Components.Models
 @using DailyReflect.Components.Services
 @inject JournalService JournalService
-@inject IJSRuntime JS
 
 <link href="css/dashboard.css" rel="stylesheet" />
 
@@ -36,15 +35,96 @@
 <div class="dashboard-charts">
     <div class="chart-card">
         <h4>Mood Distribution</h4>
-        <canvas id="moodChart"></canvas>
+        @* Pie chart using SVG *@
+        <svg viewBox="0 0 200 200" width="200" height="200">
+            @if (MoodCounts.Values.Sum() > 0)
+            {
+                double total = MoodCounts.Values.Sum();
+                double startAngle = 0;
+
+                foreach (var kvp in MoodCounts)
+                {
+                    double sliceAngle = 360.0 * kvp.Value / total;
+                    double midAngle = startAngle + sliceAngle / 2;
+                    double radians = midAngle * Math.PI / 180;
+                    double x = 100 + 70 * Math.Cos(radians);
+                    double y = 100 + 70 * Math.Sin(radians);
+                    string color = kvp.Key switch
+                    {
+                        "Positive" => "#4caf50",
+                        "Neutral" => "#ffeb3b",
+                        "Negative" => "#f44336",
+                        _ => "#ccc"
+                    };
+
+                    string path = GetPiePath(startAngle, sliceAngle);
+
+                    <path d="@path" fill="@color" stroke="white" stroke-width="1" />
+
+                    @(
+                        new MarkupString($"<text x='{x:0.##}' y='{y:0.##}' font-size='10' text-anchor='middle' dominant-baseline='middle'>{kvp.Key}</text>")
+                    )
+
+                    startAngle += sliceAngle;
+                }
+            }
+        </svg>
     </div>
+
     <div class="chart-card">
         <h4>Most Used Tags</h4>
-        <canvas id="tagChart"></canvas>
+        @* Bar chart using SVG *@
+        <svg viewBox="0 0 300 150" width="300" height="150">
+            @if (TagCounts.Any())
+            {
+                int i = 0;
+                double barWidth = 20;
+                double spacing = 10;
+                double maxHeight = TagCounts.Values.Max();
+                foreach (var kvp in TagCounts)
+                {
+                    double height = kvp.Value * 100.0 / maxHeight;
+                    double x = i * (barWidth + spacing);
+                    double y = 120 - height;
+
+                    <rect x="@x" y="@y" width="@barWidth" height="@height" fill="#2196f3" />
+                    @(
+                        new MarkupString($"<text x='{x + barWidth/2:0.##}' y='135' font-size='10' text-anchor='middle'>{kvp.Key}</text>")
+                    )
+                    i++;
+                }
+            }
+        </svg>
     </div>
+
     <div class="chart-card">
         <h4>Word Count Trends</h4>
-        <canvas id="wordChart"></canvas>
+        @* Line chart using SVG *@
+        <svg viewBox="0 0 300 150" width="300" height="150">
+            @if (WordCounts.Any())
+            {
+                int count = WordCounts.Count;
+                double maxY = WordCounts.Max();
+                double prevX = 0;
+                double prevY = 120 - (WordCounts[0] * 100.0 / maxY);
+
+                for (int i = 0; i < count; i++)
+                {
+                    double x = i * (280.0 / (count - 1));
+                    double y = 120 - (WordCounts[i] * 100.0 / maxY);
+                    if (i > 0)
+                    {
+                        <line x1="@prevX" y1="@prevY" x2="@x" y2="@y" stroke="#ff9800" stroke-width="2" />
+                    }
+                    prevX = x;
+                    prevY = y;
+
+                    @(
+                        new MarkupString($"<text x='{x:0.##}' y='135' font-size='10' text-anchor='middle'>{EntryDates[i]}</text>")
+                    )
+                }
+            }
+        </svg>
     </div>
 </div>
 
@@ -71,14 +151,6 @@
         ApplyFilters();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await RenderCharts(); // Ensure charts render after DOM exists
-        }
-    }
-
     private void ApplyFilters()
     {
         filteredJournals = allJournals
@@ -91,15 +163,13 @@
         CalculateMoodAnalytics();
         CalculateTagAnalytics();
         CalculateWordCountTrends();
-
-        _ = InvokeAsync(RenderCharts); // Update charts after filtering
     }
 
     private void CalculateStreaks()
     {
         if (!filteredJournals.Any()) return;
-        filteredJournals = filteredJournals.OrderBy(j => j.Date).ToList();
 
+        filteredJournals = filteredJournals.OrderBy(j => j.Date).ToList();
         CurrentStreak = 0;
         LongestStreak = 0;
         MissedDays.Clear();
@@ -110,7 +180,7 @@
         {
             if (i > 0)
             {
-                var diff = (filteredJournals[i].Date - filteredJournals[i - 1].Date).Days;
+                int diff = (filteredJournals[i].Date - filteredJournals[i - 1].Date).Days;
                 if (diff == 1) streak++;
                 else if (diff > 1)
                 {
@@ -135,9 +205,9 @@
             { "Negative", 0 }
         };
 
-        var positiveMoods = new[] { "Happy","Excited","Relaxed","Grateful","Confident" };
-        var neutralMoods = new[] { "Calm","Thoughtful","Curious","Nostalgic","Bored" };
-        var negativeMoods = new[] { "Sad","Angry","Stressed","Lonely","Anxious" };
+        var positiveMoods = new[] { "Happy", "Excited", "Relaxed", "Grateful", "Confident" };
+        var neutralMoods = new[] { "Calm", "Thoughtful", "Curious", "Nostalgic", "Bored" };
+        var negativeMoods = new[] { "Sad", "Angry", "Stressed", "Lonely", "Anxious" };
 
         foreach (var entry in filteredJournals)
         {
@@ -157,7 +227,9 @@
 
         MostFrequentMood = filteredJournals
             .SelectMany(j => new List<string> { j.PrimaryMood }.Concat(
-                !string.IsNullOrEmpty(j.SecondaryMood) ? j.SecondaryMood.Split(',', StringSplitOptions.TrimEntries) : Array.Empty<string>()))
+                !string.IsNullOrEmpty(j.SecondaryMood)
+                ? j.SecondaryMood.Split(',', StringSplitOptions.TrimEntries)
+                : Array.Empty<string>()))
             .GroupBy(m => m)
             .OrderByDescending(g => g.Count())
             .FirstOrDefault()?.Key ?? "-";
@@ -177,10 +249,15 @@
         EntryDates = filteredJournals.Select(j => j.Date.ToString("dd MMM")).ToList();
     }
 
-    private async Task RenderCharts()
+    // Helper to generate pie path
+    private string GetPiePath(double startAngle, double sliceAngle)
     {
-        await JS.InvokeVoidAsync("renderMoodChart", MoodCounts);
-        await JS.InvokeVoidAsync("renderTagChart", TagCounts);
-        await JS.InvokeVoidAsync("renderWordChart", EntryDates, WordCounts);
+        double radius = 100;
+        double x0 = 100 + radius * Math.Cos(Math.PI * startAngle / 180);
+        double y0 = 100 + radius * Math.Sin(Math.PI * startAngle / 180);
+        double x1 = 100 + radius * Math.Cos(Math.PI * (startAngle + sliceAngle) / 180);
+        double y1 = 100 + radius * Math.Sin(Math.PI * (startAngle + sliceAngle) / 180);
+        int largeArc = sliceAngle > 180 ? 1 : 0;
+        return $"M100,100 L{x0:0.##},{y0:0.##} A{radius},{radius} 0 {largeArc} 1 {x1:0.##},{y1:0.##} Z";
     }
 }

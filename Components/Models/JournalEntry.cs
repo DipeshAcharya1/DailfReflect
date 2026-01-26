@@ -25,5 +25,8 @@ namespace DailyReflect.Components.Models
 
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
+
+        public bool IsLocked { get; set; } = false;
+        public string? Pin { get; set; } = null;
     }
 }
