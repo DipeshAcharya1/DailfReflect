@@ -5,7 +5,7 @@ window.QuillInterop = {
         const container = document.getElementById(elementId);
         if (!container) return;
 
-        // 🔥 ALWAYS recreate
+        //  ALWAYS recreate
         container.innerHTML = "";
 
         const quill = new Quill(container, {

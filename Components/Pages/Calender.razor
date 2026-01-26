@@ -45,38 +45,42 @@
     </div>
 
     <!-- RIGHT: JOURNAL PREVIEW -->
-    <div class="journal-column">
-        @if (SelectedEntry != null)
-        {
-            <div class="journal-preview">
-                <h4>@SelectedEntry.Title</h4>
-                <span>@SelectedEntry.Date.ToString("dd MMM yyyy")</span>
+<div class="journal-column">
+    @if (SelectedEntry != null)
+    {
+        <div class="journal-preview">
+            <h4>@SelectedEntry.Title</h4>
+            <span>@SelectedEntry.Date.ToString("dd MMM yyyy")</span>
 
-                <p>@SelectedEntry.Description</p>
-
-                <div class="journal-moods">
-                    <span class="mood primary">@SelectedEntry.PrimaryMood</span>
-                    @if (!string.IsNullOrEmpty(SelectedEntry.SecondaryMood))
-                    {
-                        <span class="mood secondary">@SelectedEntry.SecondaryMood</span>
-                    }
-                </div>
-
-                <div class="journal-tags">
-                    @foreach (var tag in SelectedEntry.Tags)
-                    {
-                        <span class="tag">@tag</span>
-                    }
-                </div>
+            <!--  RICH TEXT RENDERED HERE -->
+            <div class="journal-description">
+                @((MarkupString)SelectedEntry.Description)
             </div>
-        }
-        else
-        {
-            <div class="journal-placeholder">
-                <p>Select a date to view the journal entry.</p>
+
+            <div class="journal-moods">
+                <span class="mood primary">@SelectedEntry.PrimaryMood</span>
+                @if (!string.IsNullOrEmpty(SelectedEntry.SecondaryMood))
+                {
+                    <span class="mood secondary">@SelectedEntry.SecondaryMood</span>
+                }
             </div>
-        }
-    </div>
+
+            <div class="journal-tags">
+                @foreach (var tag in SelectedEntry.Tags ?? new List<string>())
+                {
+                    <span class="tag">@tag</span>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="journal-placeholder">
+            <p>Select a date to view the journal entry.</p>
+        </div>
+    }
+</div>
+
 
 </div>
 
